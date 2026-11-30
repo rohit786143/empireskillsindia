@@ -125,6 +125,7 @@ export function AdminCertificateGeneratorClient({
     studentName: "",
     fatherName: "",
     enrollmentNumber: "",
+    serialNumber: "",
     dob: "2002-01-15",
     courseName: courses[0]?.title || "Diploma in Hair & Skin Care",
     courseCode: courses[0]?.code || "",
@@ -649,16 +650,37 @@ export function AdminCertificateGeneratorClient({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Enrollment No. (Optional — auto-generated if blank)
+                  Enrollment No. (Optional — manual for back-date)
                 </label>
                 <input
                   type="text"
                   value={quickForm.enrollmentNumber}
                   onChange={(e) =>
-                    setQuickForm({ ...quickForm, enrollmentNumber: e.target.value })
+                    setQuickForm({
+                      ...quickForm,
+                      enrollmentNumber: e.target.value.toUpperCase(),
+                    })
                   }
                   placeholder="e.g., ESI2425BW4012"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Serial / Cert. No. (Optional — manual for back-date)
+                </label>
+                <input
+                  type="text"
+                  value={quickForm.serialNumber}
+                  onChange={(e) =>
+                    setQuickForm({
+                      ...quickForm,
+                      serialNumber: e.target.value.toUpperCase(),
+                    })
+                  }
+                  placeholder="e.g., BWSN4012"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono uppercase"
                 />
               </div>
 

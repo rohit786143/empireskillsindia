@@ -294,13 +294,28 @@ if ($method === 'POST') {
     }
 
     $qCourseCode = !empty($body['courseCode']) ? trim((string)$body['courseCode']) : null;
+    $qSession = !empty($body['session']) ? trim((string)$body['session']) : null;
+    $manualQuickEnr = strtoupper(trim((string)($body['enrollmentNumber'] ?? '')));
+    $manualQuickSer = strtoupper(trim((string)($body['serialNumber'] ?? ($body['certificateNumber'] ?? ''))));
+
+    if ($manualQuickEnr !== '' && check_duplicate_enrollment_number($pdo, $manualQuickEnr)) {
+        json_response([
+            'error' => "Enrollment Number \"{$manualQuickEnr}\" already exists! Duplicate enrollment numbers are not allowed.",
+        ], 400);
+    }
+    if ($manualQuickSer !== '' && check_duplicate_serial_number($pdo, $manualQuickSer)) {
+        json_response([
+            'error' => "Serial / Certificate Number \"{$manualQuickSer}\" already exists! Duplicate serial numbers are not allowed.",
+        ], 400);
+    }
+
     $qGenNums = generate_course_enrollment_and_serial(
         $pdo,
         null,
         $qCourseCode,
-        !empty($body['enrollmentNumber']) ? trim((string)$body['enrollmentNumber']) : null,
-        null,
-        !empty($body['session']) ? trim((string)$body['session']) : null
+        $manualQuickEnr !== '' ? $manualQuickEnr : null,
+        $manualQuickSer !== '' ? $manualQuickSer : null,
+        $qSession
     );
     $enrollmentNumber = $qGenNums['enrollmentNumber'];
     $certificateNumber = $qGenNums['serialNumber'];

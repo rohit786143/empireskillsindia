@@ -105,11 +105,52 @@ if ($method === 'POST') {
     $isDirectApproved = ($admin !== null && !empty($body['autoApprove']));
     $enrollmentNumber = null;
     $serialNumber = null;
-    $sessionVal = trim((string)($body['session'] ?? 'July 2026'));
+    $sessionVal = trim((string)($body['session'] ?? 'Jan 2027'));
+
+    // Public online admissions cannot select expired/back sessions
+    if ($admin === null && is_back_session_php($sessionVal)) {
+        json_response([
+            'error' => "Admission for back session \"{$sessionVal}\" is closed. Please select an upcoming session.",
+        ], 400);
+    }
+
     if ($isDirectApproved) {
-        $genNums = generate_course_enrollment_and_serial($pdo, $courseId, $courseCode, null, null, $sessionVal);
-        $enrollmentNumber = $genNums['enrollmentNumber'];
-        $serialNumber = $genNums['serialNumber'];
+        $manualEnr = strtoupper(trim((string)($body['enrollmentNumber'] ?? '')));
+        $manualSer = strtoupper(trim((string)($body['serialNumber'] ?? '')));
+        $isBack = is_back_session_php($sessionVal);
+
+        if ($isBack && ($manualEnr === '' || $manualSer === '')) {
+            json_response([
+                'error' => "For back session \"{$sessionVal}\", both Enrollment Number and Serial (Certificate) Number must be entered manually by Admin.",
+            ], 400);
+        }
+
+        if ($manualEnr !== '' && check_duplicate_enrollment_number($pdo, $manualEnr)) {
+            json_response([
+                'error' => "Enrollment Number \"{$manualEnr}\" already exists! Duplicate enrollment numbers are not allowed.",
+            ], 400);
+        }
+        if ($manualSer !== '' && check_duplicate_serial_number($pdo, $manualSer)) {
+            json_response([
+                'error' => "Serial / Certificate Number \"{$manualSer}\" already exists! Duplicate serial numbers are not allowed.",
+            ], 400);
+        }
+
+        if ($manualEnr !== '' && $manualSer !== '') {
+            $enrollmentNumber = $manualEnr;
+            $serialNumber = $manualSer;
+        } else {
+            $genNums = generate_course_enrollment_and_serial(
+                $pdo,
+                $courseId,
+                $courseCode,
+                $manualEnr !== '' ? $manualEnr : null,
+                $manualSer !== '' ? $manualSer : null,
+                $sessionVal
+            );
+            $enrollmentNumber = $genNums['enrollmentNumber'];
+            $serialNumber = $genNums['serialNumber'];
+        }
     }
     $approvedAt = $isDirectApproved ? date('Y-m-d H:i:s') : null;
 

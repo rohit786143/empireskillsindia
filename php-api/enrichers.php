@@ -28,6 +28,66 @@ function enrich_course(array $rawRow, array $mapped): array {
     return $mapped;
 }
 
+function is_back_session_php(?string $session): bool {
+    $raw = strtolower(trim((string)$session));
+    if ($raw === '' || !preg_match('/\b(20\d{2})\b/', $raw, $ym)) {
+        return false;
+    }
+    $yr = (int)$ym[1];
+    $parts = parse_session_month_year($session);
+    $mo = (int)$parts['mm'];
+    $curYr = (int)date('Y');
+    $curMo = (int)date('n');
+    return ($yr < $curYr) || ($yr === $curYr && $mo < $curMo);
+}
+
+function check_duplicate_enrollment_number(PDO $pdo, string $enrollmentNumber, ?string $excludeAppId = null): bool {
+    $val = strtoupper(trim($enrollmentNumber));
+    if ($val === '') return false;
+    try {
+        if ($excludeAppId) {
+            $s1 = $pdo->prepare('SELECT id FROM admission_applications WHERE UPPER(TRIM(enrollment_number)) = ? AND id != ? LIMIT 1');
+            $s1->execute([$val, $excludeAppId]);
+        } else {
+            $s1 = $pdo->prepare('SELECT id FROM admission_applications WHERE UPPER(TRIM(enrollment_number)) = ? LIMIT 1');
+            $s1->execute([$val]);
+        }
+        if ($s1->fetch()) return true;
+    } catch (PDOException $e) {}
+    try {
+        $s2 = $pdo->prepare('SELECT id FROM certificates WHERE UPPER(TRIM(enrollment_number)) = ? LIMIT 1');
+        $s2->execute([$val]);
+        if ($s2->fetch()) return true;
+    } catch (PDOException $e) {}
+    return false;
+}
+
+function check_duplicate_serial_number(PDO $pdo, string $serialNumber, ?string $excludeAppId = null, ?string $excludeCertId = null): bool {
+    $val = strtoupper(trim($serialNumber));
+    if ($val === '') return false;
+    try {
+        if ($excludeAppId) {
+            $s1 = $pdo->prepare('SELECT id FROM admission_applications WHERE UPPER(TRIM(serial_number)) = ? AND id != ? LIMIT 1');
+            $s1->execute([$val, $excludeAppId]);
+        } else {
+            $s1 = $pdo->prepare('SELECT id FROM admission_applications WHERE UPPER(TRIM(serial_number)) = ? LIMIT 1');
+            $s1->execute([$val]);
+        }
+        if ($s1->fetch()) return true;
+    } catch (PDOException $e) {}
+    try {
+        if ($excludeCertId) {
+            $s2 = $pdo->prepare('SELECT id FROM certificates WHERE UPPER(TRIM(certificate_number)) = ? AND id != ? LIMIT 1');
+            $s2->execute([$val, $excludeCertId]);
+        } else {
+            $s2 = $pdo->prepare('SELECT id FROM certificates WHERE UPPER(TRIM(certificate_number)) = ? LIMIT 1');
+            $s2->execute([$val]);
+        }
+        if ($s2->fetch()) return true;
+    } catch (PDOException $e) {}
+    return false;
+}
+
 function parse_session_month_year(?string $session): array {
     $raw = strtolower(trim((string)$session));
     $monthMap = [

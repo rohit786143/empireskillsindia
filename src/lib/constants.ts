@@ -110,27 +110,80 @@ export const COURSE_ELIGIBILITIES = [
 ] as const;
 
 export const ACADEMIC_SESSIONS = [
-  "Jan 2026",
-  "July 2026",
   "Jan 2027",
   "July 2027",
+  "Jan 2028",
+  "July 2028",
 ] as const;
 
 export const QUARTERLY_SESSIONS = [
-  "Jan 2026",
-  "April 2026",
-  "July 2026",
-  "Oct 2026",
   "Jan 2027",
   "April 2027",
   "July 2027",
   "Oct 2027",
+  "Jan 2028",
+  "April 2028",
+  "July 2028",
+  "Oct 2028",
 ] as const;
+
+export const ADMIN_ALL_SESSIONS = [
+  "Jan 2027",
+  "April 2027",
+  "July 2027",
+  "Oct 2027",
+  "Jan 2028",
+  "July 2028",
+  "Oct 2026",
+  "July 2026",
+  "April 2026",
+  "Jan 2026",
+  "Oct 2025",
+  "July 2025",
+  "April 2025",
+  "Jan 2025",
+  "July 2024",
+  "Jan 2024",
+] as const;
+
+const SESSION_MONTH_MAP: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+
+export function isBackSession(sessionStr: string): boolean {
+  const s = (sessionStr || "").toLowerCase();
+  const yearMatch = s.match(/\b(20\d{2})\b/);
+  if (!yearMatch) return false;
+  const yr = Number(yearMatch[1]);
+  let mo = 1;
+  for (const [abbr, num] of Object.entries(SESSION_MONTH_MAP)) {
+    if (s.includes(abbr)) {
+      mo = num;
+      break;
+    }
+  }
+  const now = new Date();
+  const curYr = now.getFullYear();
+  const curMo = now.getMonth() + 1;
+  return yr < curYr || (yr === curYr && mo < curMo);
+}
 
 export function getSessionsForDuration(duration?: string): readonly string[] {
   const d = (duration || "").toLowerCase();
-  if (d.includes("3 month")) return QUARTERLY_SESSIONS;
-  return ACADEMIC_SESSIONS;
+  const pool = d.includes("3 month") ? QUARTERLY_SESSIONS : ACADEMIC_SESSIONS;
+  const open = pool.filter((s) => !isBackSession(s));
+  return open.length > 0 ? open : pool;
 }
 
 export const STUDY_MODES = [

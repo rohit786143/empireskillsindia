@@ -16,7 +16,12 @@ import {
   IndianRupee,
   Building2,
 } from "lucide-react";
-import { ACADEMIC_SESSIONS, STUDY_MODES } from "@/lib/constants";
+import {
+  ACADEMIC_SESSIONS,
+  ADMIN_ALL_SESSIONS,
+  isBackSession,
+  STUDY_MODES,
+} from "@/lib/constants";
 import { formatDisplayDate, formatINR } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 import { PrintableAdmissionForm } from "./PrintableAdmissionForm";
@@ -147,6 +152,8 @@ export function AdminAdmissionsClient({
   const [offlineForm, setOfflineForm] = useState({
     courseId: courses[0]?.id || "",
     session: ACADEMIC_SESSIONS[0] as string,
+    enrollmentNumber: "",
+    serialNumber: "",
     studyMode: STUDY_MODES[0] as string,
     fullName: "",
     fatherName: "",
@@ -193,8 +200,8 @@ export function AdminAdmissionsClient({
       isFrRoyalty
         ? "15% Royalty Settlement"
         : mode === "APPROVE"
-        ? "Registration + Admission Fee"
-        : "Monthly Fee (Month 1)"
+          ? "Registration + Admission Fee"
+          : "Monthly Fee (Month 1)"
     );
     setFeePayMode(isFrRoyalty ? "UPI" : "Cash");
     setFeeReceiptNo("");
@@ -337,6 +344,8 @@ export function AdminAdmissionsClient({
         setOfflineForm({
           courseId: courses[0]?.id || "",
           session: ACADEMIC_SESSIONS[0] as string,
+          enrollmentNumber: "",
+          serialNumber: "",
           studyMode: STUDY_MODES[0] as string,
           fullName: "",
           fatherName: "",
@@ -389,11 +398,10 @@ export function AdminAdmissionsClient({
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded text-xs font-bold border ${
-                statusFilter === st
+              className={`px-3 py-1.5 rounded text-xs font-bold border ${statusFilter === st
                   ? "bg-[#0B3D62] text-white border-[#0B3D62]"
                   : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-              }`}
+                }`}
             >
               {st} (
               {st === "ALL"
@@ -461,206 +469,204 @@ export function AdminAdmissionsClient({
                 const pendingFee = Math.max(0, totalFee - paidFee);
                 const isCleared = totalFee > 0 && pendingFee === 0;
                 return (
-                <tr key={app.id} className="hover:bg-slate-50">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-10 rounded border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                        {app.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={app.photoUrl}
-                            alt={app.fullName}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <User className="w-4 h-4 text-slate-400" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-bold text-[#0B3D62]">{app.fullName}</p>
-                        <p className="text-[11px] text-slate-500">
-                          S/o {app.fatherName} • {app.mobile}
-                        </p>
-                        {app.franchiseName && (
-                          <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">
-                            <Building2 className="w-3 h-3" />
-                            {app.franchiseCode ? `[${app.franchiseCode}] ` : ""}
-                            {app.franchiseName}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 font-mono">
-                    <div className="text-slate-600">{app.applicationRef}</div>
-                    {app.enrollmentNumber && (
-                      <div className="font-bold text-emerald-700 mt-0.5">
-                        {app.enrollmentNumber}
-                      </div>
-                    )}
-                    {app.serialNumber && (
-                      <div className="text-[10.5px] font-bold text-[#D65B14] mt-0.5">
-                        Sr: {app.serialNumber}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    <p className="font-semibold text-slate-800">{app.courseName}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {app.session} • {app.studyMode}
-                    </p>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded font-bold text-[10px] ${
-                        app.status === "APPROVED"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : app.status === "REJECTED"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {app.status}
-                    </span>
-                    {app.isCompleted && (
-                      <span className="ml-1 inline-block px-2 py-0.5 rounded bg-blue-100 text-[#135589] font-bold text-[10px]">
-                        COMPLETED ({app.grade})
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    {totalFee <= 0 ? (
-                      <span className="text-slate-400">—</span>
-                    ) : isCleared ? (
-                      <div className="space-y-0.5">
-                        <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-                          {isFrRoyalty ? "✓ COMPLETE PAYMENT" : "✓ ALL FEE CLEARED"}
-                        </span>
-                        <div className="text-[10px] text-slate-500">
-                          {isFrRoyalty ? "Admin Share: " : "Paid: "}
-                          {formatINR(paidFee)} / {formatINR(totalFee)}
+                  <tr key={app.id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-10 rounded border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                          {app.photoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={app.photoUrl}
+                              alt={app.fullName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <User className="w-4 h-4 text-slate-400" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-bold text-[#0B3D62]">{app.fullName}</p>
+                          <p className="text-[11px] text-slate-500">
+                            S/o {app.fatherName} • {app.mobile}
+                          </p>
+                          {app.franchiseName && (
+                            <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">
+                              <Building2 className="w-3 h-3" />
+                              {app.franchiseCode ? `[${app.franchiseCode}] ` : ""}
+                              {app.franchiseName}
+                            </span>
+                          )}
                         </div>
                       </div>
-                    ) : (
-                      <div className="space-y-0.5">
-                        <span className="inline-block px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">
-                          {isFrRoyalty ? "Share Due: " : "Pending: "}
-                          {formatINR(pendingFee)}
-                        </span>
-                        <div className="text-[10px] text-slate-600">
-                          {isFrRoyalty ? "Admin Share: " : "Paid: "}
-                          {formatINR(paidFee)} / {formatINR(totalFee)}
+                    </td>
+                    <td className="py-3 px-4 font-mono">
+                      <div className="text-slate-600">{app.applicationRef}</div>
+                      {app.enrollmentNumber && (
+                        <div className="font-bold text-emerald-700 mt-0.5">
+                          {app.enrollmentNumber}
                         </div>
-                        {isFrRoyalty && (
-                          <div className="text-[9px] text-[#0B3D62] font-semibold">
-                            (₹500 + 15% Royalty)
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => setPrintFormApp(app)}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-[#0B3D62] hover:bg-[#135589] text-white font-bold"
-                        title="Download / Print 3-Page Official Admission Form"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        Form
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelected(app)}
-                        className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
-                        title="View Details & Documents"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-
-                      {app.status !== "APPROVED" && (
-                        <button
-                          type="button"
-                          disabled={busyId === app.id}
-                          onClick={() => openFeeModal(app, "APPROVE")}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Approve &amp; Fee
-                        </button>
                       )}
-
-                      {app.status === "APPROVED" && (
-                        <button
-                          type="button"
-                          onClick={() => openFeeModal(app, "COLLECT")}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-bold border ${
-                            isCleared
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
-                              : "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
+                      {app.serialNumber && (
+                        <div className="text-[10.5px] font-bold text-[#D65B14] mt-0.5">
+                          Sr: {app.serialNumber}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-semibold text-slate-800">{app.courseName}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {app.session} • {app.studyMode}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded font-bold text-[10px] ${app.status === "APPROVED"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : app.status === "REJECTED"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-amber-100 text-amber-800"
                           }`}
-                          title={
-                            isFrRoyalty
-                              ? "Record Franchise Royalty Share / View Settlement Ledger"
-                              : "Collect Fee / View Payment Receipts"
-                          }
-                        >
-                          <IndianRupee className="w-3.5 h-3.5" />
-                          {isFrRoyalty
-                            ? isCleared
-                              ? "Share Ledger"
-                              : "Record Share"
-                            : isCleared
-                            ? "Fee Ledger"
-                            : "Collect Fee"}
-                        </button>
+                      >
+                        {app.status}
+                      </span>
+                      {app.isCompleted && (
+                        <span className="ml-1 inline-block px-2 py-0.5 rounded bg-blue-100 text-[#135589] font-bold text-[10px]">
+                          COMPLETED ({app.grade})
+                        </span>
                       )}
+                    </td>
+                    <td className="py-3 px-4">
+                      {totalFee <= 0 ? (
+                        <span className="text-slate-400">—</span>
+                      ) : isCleared ? (
+                        <div className="space-y-0.5">
+                          <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                            {isFrRoyalty ? "✓ COMPLETE PAYMENT" : "✓ ALL FEE CLEARED"}
+                          </span>
+                          <div className="text-[10px] text-slate-500">
+                            {isFrRoyalty ? "Admin Share: " : "Paid: "}
+                            {formatINR(paidFee)} / {formatINR(totalFee)}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-0.5">
+                          <span className="inline-block px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">
+                            {isFrRoyalty ? "Share Due: " : "Pending: "}
+                            {formatINR(pendingFee)}
+                          </span>
+                          <div className="text-[10px] text-slate-600">
+                            {isFrRoyalty ? "Admin Share: " : "Paid: "}
+                            {formatINR(paidFee)} / {formatINR(totalFee)}
+                          </div>
+                          {isFrRoyalty && (
+                            <div className="text-[9px] text-[#0B3D62] font-semibold">
+                              (₹500 + 15% Royalty)
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => setPrintFormApp(app)}
+                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-[#0B3D62] hover:bg-[#135589] text-white font-bold"
+                          title="Download / Print 3-Page Official Admission Form"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          Form
+                        </button>
 
-                      {app.status === "PENDING" && (
+                        <button
+                          type="button"
+                          onClick={() => setSelected(app)}
+                          className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
+                          title="View Details & Documents"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+
+                        {app.status !== "APPROVED" && (
+                          <button
+                            type="button"
+                            disabled={busyId === app.id}
+                            onClick={() => openFeeModal(app, "APPROVE")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Approve &amp; Fee
+                          </button>
+                        )}
+
+                        {app.status === "APPROVED" && (
+                          <button
+                            type="button"
+                            onClick={() => openFeeModal(app, "COLLECT")}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-bold border ${isCleared
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
+                              }`}
+                            title={
+                              isFrRoyalty
+                                ? "Record Franchise Royalty Share / View Settlement Ledger"
+                                : "Collect Fee / View Payment Receipts"
+                            }
+                          >
+                            <IndianRupee className="w-3.5 h-3.5" />
+                            {isFrRoyalty
+                              ? isCleared
+                                ? "Share Ledger"
+                                : "Record Share"
+                              : isCleared
+                                ? "Fee Ledger"
+                                : "Collect Fee"}
+                          </button>
+                        )}
+
+                        {app.status === "PENDING" && (
+                          <button
+                            type="button"
+                            disabled={busyId === app.id}
+                            onClick={() => handleAction(app.id, "REJECT")}
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold disabled:opacity-50"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            Reject
+                          </button>
+                        )}
+
+                        {app.status === "APPROVED" &&
+                          ((app.courseCode || "").toUpperCase().includes("NIELIT") ||
+                            (app.courseName || "").toUpperCase().includes("NIELIT") ? (
+                            <span
+                              title="NIELIT course certificates are issued directly by NIELIT"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold text-[10px]"
+                            >
+                              Issued by NIELIT
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/admin/certificates/generate?studentId=${app.id}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#F07228] hover:bg-[#D65B14] text-white font-bold"
+                            >
+                              <Award className="w-3.5 h-3.5" />
+                              Certificate
+                            </Link>
+                          ))}
+
                         <button
                           type="button"
                           disabled={busyId === app.id}
-                          onClick={() => handleAction(app.id, "REJECT")}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold disabled:opacity-50"
+                          onClick={() => handleDelete(app.id)}
+                          className="p-1.5 rounded text-red-600 hover:bg-red-50"
+                          title="Delete Record"
                         >
-                          <XCircle className="w-3.5 h-3.5" />
-                          Reject
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      )}
-
-                      {app.status === "APPROVED" &&
-                        ((app.courseCode || "").toUpperCase().includes("NIELIT") ||
-                        (app.courseName || "").toUpperCase().includes("NIELIT") ? (
-                          <span
-                            title="NIELIT course certificates are issued directly by NIELIT"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold text-[10px]"
-                          >
-                            Issued by NIELIT
-                          </span>
-                        ) : (
-                          <Link
-                            href={`/admin/certificates/generate?studentId=${app.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#F07228] hover:bg-[#D65B14] text-white font-bold"
-                          >
-                            <Award className="w-3.5 h-3.5" />
-                            Certificate
-                          </Link>
-                        ))}
-
-                      <button
-                        type="button"
-                        disabled={busyId === app.id}
-                        onClick={() => handleDelete(app.id)}
-                        className="p-1.5 rounded text-red-600 hover:bg-red-50"
-                        title="Delete Record"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                      </div>
+                    </td>
+                  </tr>
                 );
               })
             )}
@@ -701,8 +707,8 @@ export function AdminAdmissionsClient({
                         ? "Approve Franchise Admission & Royalty Share"
                         : "Franchise Admin Share (₹500 + 15% Royalty) Ledger"
                       : feeModalMode === "APPROVE"
-                      ? "Approve Admission & Record Fee Payment"
-                      : "Fee Ledger & Collect Pending Installment"}
+                        ? "Approve Admission & Record Fee Payment"
+                        : "Fee Ledger & Collect Pending Installment"}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {feeModalApp.fullName} — {feeModalApp.courseName} (
@@ -823,11 +829,10 @@ export function AdminAdmissionsClient({
                   </strong>
                 </div>
                 <div
-                  className={`p-3 rounded border ${
-                    newPending === 0 && totalNum > 0
+                  className={`p-3 rounded border ${newPending === 0 && totalNum > 0
                       ? "bg-emerald-100 border-emerald-300"
                       : "bg-red-50 border-red-200"
-                  }`}
+                    }`}
                 >
                   <span className="block text-slate-600">
                     {isFrRoyalty ? "Pending Admin Share" : "Pending Balance"}
@@ -964,8 +969,8 @@ export function AdminAdmissionsClient({
                       {feePayMode === "Cash"
                         ? "Cash Receipt Number"
                         : feePayMode === "UPI"
-                        ? "UPI Transaction / UTR No."
-                        : "Bank Reference / NEFT / IMPS No."}
+                          ? "UPI Transaction / UTR No."
+                          : "Bank Reference / NEFT / IMPS No."}
                     </label>
                     <input
                       type="text"
@@ -1020,8 +1025,8 @@ export function AdminAdmissionsClient({
                     {savingFee
                       ? "Saving..."
                       : feeModalMode === "APPROVE"
-                      ? "Confirm Approval & Save Fee"
-                      : "Record Fee Payment"}
+                        ? "Confirm Approval & Save Fee"
+                        : "Record Fee Payment"}
                   </button>
                 </div>
               </form>
@@ -1320,7 +1325,7 @@ export function AdminAdmissionsClient({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Session</label>
+                  <label className="block font-bold text-slate-700 mb-1">Session *</label>
                   <select
                     value={offlineForm.session}
                     onChange={(e) =>
@@ -1328,9 +1333,10 @@ export function AdminAdmissionsClient({
                     }
                     className="w-full px-3 py-2 border border-slate-300 rounded bg-white"
                   >
-                    {ACADEMIC_SESSIONS.map((s) => (
+                    {ADMIN_ALL_SESSIONS.map((s) => (
                       <option key={s} value={s}>
                         {s}
+                        {isBackSession(s) ? " (Back Session — Manual No.)" : ""}
                       </option>
                     ))}
                   </select>
@@ -1345,6 +1351,61 @@ export function AdminAdmissionsClient({
                     onChange={handleOfflinePhoto}
                     className="w-full text-xs"
                   />
+                </div>
+
+                {/* Manual Enrollment & Serial Number (Mandatory for Back Sessions, Optional for Upcoming) */}
+                <div
+                  className={`sm:col-span-2 rounded-lg p-3 border space-y-2 ${isBackSession(offlineForm.session)
+                      ? "bg-amber-50 border-amber-300"
+                      : "bg-slate-50 border-slate-200"
+                    }`}
+                >
+                  <p className="text-[11px] font-bold text-[#0B3D62]">
+                    {isBackSession(offlineForm.session)
+                      ? `Back Session (${offlineForm.session}) — Enter Manual Enrollment & Serial Numbers *`
+                      : "Enrollment & Serial Number (Leave blank for automatic sequence)"}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        Enrollment Number {isBackSession(offlineForm.session) ? "*" : "(Optional)"}
+                      </label>
+                      <input
+                        type="text"
+                        required={isBackSession(offlineForm.session)}
+                        value={offlineForm.enrollmentNumber}
+                        onChange={(e) =>
+                          setOfflineForm({
+                            ...offlineForm,
+                            enrollmentNumber: e.target.value.toUpperCase(),
+                          })
+                        }
+                        placeholder="e.g., ESI0126DS10001"
+                        className="w-full px-3 py-2 border border-slate-300 rounded bg-white font-mono uppercase"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        Serial / Certificate No. {isBackSession(offlineForm.session) ? "*" : "(Optional)"}
+                      </label>
+                      <input
+                        type="text"
+                        required={isBackSession(offlineForm.session)}
+                        value={offlineForm.serialNumber}
+                        onChange={(e) =>
+                          setOfflineForm({
+                            ...offlineForm,
+                            serialNumber: e.target.value.toUpperCase(),
+                          })
+                        }
+                        placeholder="e.g., SNDS2610001"
+                        className="w-full px-3 py-2 border border-slate-300 rounded bg-white font-mono uppercase"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-600">
+                    Duplicate Enrollment Numbers or Serial Numbers are automatically blocked by the system.
+                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">Address</label>
