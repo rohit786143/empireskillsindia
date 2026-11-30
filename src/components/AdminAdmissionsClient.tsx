@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -25,6 +25,10 @@ import {
 import { formatDisplayDate, formatINR } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 import { PrintableAdmissionForm } from "./PrintableAdmissionForm";
+import {
+  AdmissionWizard,
+  type FranchiseCenterOption,
+} from "./AdmissionWizard";
 import { useAdminCenter } from "./AdminCenterContext";
 
 interface FeePaymentEntry {
@@ -119,14 +123,22 @@ interface CourseOption {
   id: string;
   code: string;
   title: string;
+  category: string;
+  duration: string;
+  eligibility: string;
+  fee: number;
+  registrationFee: number;
+  feeBreakdownJson?: string | null;
 }
 
 export function AdminAdmissionsClient({
   initialApplications,
   courses,
+  franchises = [],
 }: {
   initialApplications: ApplicationRow[];
   courses: CourseOption[];
+  franchises?: FranchiseCenterOption[];
 }) {
   const [applications, setApplications] =
     useState<ApplicationRow[]>(initialApplications);
@@ -1193,250 +1205,57 @@ export function AdminAdmissionsClient({
         </div>
       )}
 
-      {/* Add Offline Student Modal */}
+      {/* Add Offline Student Modal — Exact Same 5-Step Official Admission Form with Mandatory Manual Enrollment & Serial No. */}
       {addModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/65 flex items-start justify-center p-2 sm:p-4 overflow-y-auto"
           onClick={() => setAddModalOpen(false)}
         >
           <div
-            className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto border-t-4 border-[#0B3D62] shadow-xl p-6 space-y-4"
+            className="bg-[#F8FAFC] rounded-xl max-w-5xl w-full my-4 border-t-4 border-[#0B3D62] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="bg-[#0B3D62] text-white px-5 py-3.5 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#0B3D62]">
-                  Add Offline Enrolled Student
+                <h3 className="text-base sm:text-lg font-extrabold">
+                  Add Offline Enrolled Student (Full Official Admission Form)
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Directly enrolls the student as Approved with an auto-generated Enrollment
-                  Number.
+                <p className="text-[11px] text-sky-200">
+                  Same 5-step official admission form with last 2 years&apos; sessions + mandatory
+                  manual Enrollment &amp; Serial Numbers (duplicates blocked).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAddModalOpen(false)}
-                className="p-1 rounded hover:bg-slate-100"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {offlineError && (
-              <div className="p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs">
-                {offlineError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateOffline} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">Course *</label>
-                  <select
-                    value={offlineForm.courseId}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, courseId: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded bg-white"
-                  >
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Student Full Name *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={offlineForm.fullName}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, fullName: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Father&apos;s Name *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={offlineForm.fatherName}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, fatherName: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Mother&apos;s Name
-                  </label>
-                  <input
-                    type="text"
-                    value={offlineForm.motherName}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, motherName: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Date of Birth *
-                  </label>
-                  <input
-                    required
-                    type="date"
-                    value={offlineForm.dob}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, dob: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Mobile *</label>
-                  <input
-                    required
-                    type="tel"
-                    value={offlineForm.mobile}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, mobile: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Email</label>
-                  <input
-                    type="email"
-                    value={offlineForm.email}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, email: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Session *</label>
-                  <select
-                    value={offlineForm.session}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, session: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded bg-white"
-                  >
-                    {ADMIN_ALL_SESSIONS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                        {isBackSession(s) ? " (Back Session — Manual No.)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Student Photo (Optional)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleOfflinePhoto}
-                    className="w-full text-xs"
-                  />
-                </div>
-
-                {/* Manual Enrollment & Serial Number (Mandatory for Back Sessions, Optional for Upcoming) */}
-                <div
-                  className={`sm:col-span-2 rounded-lg p-3 border space-y-2 ${isBackSession(offlineForm.session)
-                      ? "bg-amber-50 border-amber-300"
-                      : "bg-slate-50 border-slate-200"
-                    }`}
-                >
-                  <p className="text-[11px] font-bold text-[#0B3D62]">
-                    {isBackSession(offlineForm.session)
-                      ? `Back Session (${offlineForm.session}) — Enter Manual Enrollment & Serial Numbers *`
-                      : "Enrollment & Serial Number (Leave blank for automatic sequence)"}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">
-                        Enrollment Number {isBackSession(offlineForm.session) ? "*" : "(Optional)"}
-                      </label>
-                      <input
-                        type="text"
-                        required={isBackSession(offlineForm.session)}
-                        value={offlineForm.enrollmentNumber}
-                        onChange={(e) =>
-                          setOfflineForm({
-                            ...offlineForm,
-                            enrollmentNumber: e.target.value.toUpperCase(),
-                          })
-                        }
-                        placeholder="e.g., ESI0126DS10001"
-                        className="w-full px-3 py-2 border border-slate-300 rounded bg-white font-mono uppercase"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">
-                        Serial / Certificate No. {isBackSession(offlineForm.session) ? "*" : "(Optional)"}
-                      </label>
-                      <input
-                        type="text"
-                        required={isBackSession(offlineForm.session)}
-                        value={offlineForm.serialNumber}
-                        onChange={(e) =>
-                          setOfflineForm({
-                            ...offlineForm,
-                            serialNumber: e.target.value.toUpperCase(),
-                          })
-                        }
-                        placeholder="e.g., SNDS2610001"
-                        className="w-full px-3 py-2 border border-slate-300 rounded bg-white font-mono uppercase"
-                      />
-                    </div>
+            <div className="p-3 sm:p-5">
+              <Suspense
+                fallback={
+                  <div className="p-8 text-center text-sm text-slate-500">
+                    Loading official admission form...
                   </div>
-                  <p className="text-[10px] text-slate-600">
-                    Duplicate Enrollment Numbers or Serial Numbers are automatically blocked by the system.
-                  </p>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">Address</label>
-                  <input
-                    type="text"
-                    value={offlineForm.address}
-                    onChange={(e) =>
-                      setOfflineForm({ ...offlineForm, address: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setAddModalOpen(false)}
-                  className="px-4 py-2 rounded border border-slate-300 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingOffline}
-                  className="px-5 py-2 rounded bg-[#0B3D62] hover:bg-[#135589] text-white font-bold"
-                >
-                  {savingOffline ? "Enrolling..." : "Enroll & Generate ID"}
-                </button>
-              </div>
-            </form>
+                }
+              >
+                <AdmissionWizard
+                  courses={courses}
+                  franchises={franchises}
+                  adminOfflineMode
+                  onAdminEnrolled={(newApp) => {
+                    setApplications((prev) => [newApp as unknown as ApplicationRow, ...prev]);
+                    setAddModalOpen(false);
+                    alert(
+                      `Offline student enrolled successfully!\nEnrollment No.: ${newApp.enrollmentNumber || "—"}`
+                    );
+                  }}
+                />
+              </Suspense>
+            </div>
           </div>
         </div>
       )}

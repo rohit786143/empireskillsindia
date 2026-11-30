@@ -17,6 +17,7 @@ import {
 import {
   ACADEMIC_SESSIONS,
   getSessionsForDuration,
+  getOfflineSessionsForDuration,
   STUDY_MODES,
   RELIGION_OPTIONS,
   HEAR_ABOUT_OPTIONS,
@@ -83,12 +84,18 @@ const STEPS = [
 export function AdmissionWizard({
   courses,
   franchises = [],
+  adminOfflineMode = false,
+  onAdminEnrolled,
 }: {
   courses: CourseOption[];
   franchises?: FranchiseCenterOption[];
+  adminOfflineMode?: boolean;
+  onAdminEnrolled?: (app: AdmissionFormRecord) => void;
 }) {
   const searchParams = useSearchParams();
-  const preselectedId = searchParams.get("course") || courses[0]?.id || "";
+  const preselectedId = adminOfflineMode
+    ? courses[0]?.id || ""
+    : searchParams.get("course") || courses[0]?.id || "";
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -97,9 +104,15 @@ export function AdmissionWizard({
 
   // Step 1
   const [courseId, setCourseId] = useState(preselectedId);
-  const [franchiseId, setFranchiseId] = useState<string>("");
-  const [session, setSession] = useState<string>(ACADEMIC_SESSIONS[0]);
+  const [franchiseId, setFranchiseId] = useState<string>(
+    adminOfflineMode && franchises[0] ? franchises[0].id : ""
+  );
+  const [session, setSession] = useState<string>(
+    adminOfflineMode ? getOfflineSessionsForDuration(courses[0]?.duration)[0] || ACADEMIC_SESSIONS[0] : ACADEMIC_SESSIONS[0]
+  );
   const [studyMode, setStudyMode] = useState<string>(STUDY_MODES[0]);
+  const [manualEnrollmentNumber, setManualEnrollmentNumber] = useState("");
+  const [manualSerialNumber, setManualSerialNumber] = useState("");
 
   // Step 2 (Matches Official Empire Admission Form PDF)
   const [fullName, setFullName] = useState("");
@@ -206,6 +219,16 @@ export function AdmissionWizard({
       setError("Please select a Study Center / Authorized Franchise before proceeding.");
       return false;
     }
+    if (currentStep === 1 && adminOfflineMode) {
+      if (!manualEnrollmentNumber.trim()) {
+        setError("Manual Enrollment Number is mandatory for offline student enrollment.");
+        return false;
+      }
+      if (!manualSerialNumber.trim()) {
+        setError("Manual Serial / Certificate Number is mandatory for offline student enrollment.");
+        return false;
+      }
+    }
     if (currentStep === 2) {
       if (
         !fullName.trim() ||
@@ -245,19 +268,26 @@ export function AdmissionWizard({
 
   async function handleSubmit() {
     const manualPaidAmt = Number(paymentAmountPaid || 0);
-    if (!paymentScreenshotUrl) {
-      setError(
-        `Please pay at least ₹${regFeeAmount} Registration Fee and upload the Payment Screenshot before submitting.`
-      );
-      return;
-    }
-    if (!Number.isFinite(manualPaidAmt) || manualPaidAmt <= 0) {
-      setError("Please enter the exact Amount Paid (₹) before submitting.");
-      return;
-    }
-    if (!paymentUtr.trim()) {
-      setError("Please enter the UTR / Transaction Reference Number (Mandatory) before submitting.");
-      return;
+    if (!adminOfflineMode) {
+      if (!paymentScreenshotUrl) {
+        setError(
+          `Please pay at least ₹${regFeeAmount} Registration Fee and upload the Payment Screenshot before submitting.`
+        );
+        return;
+      }
+      if (!Number.isFinite(manualPaidAmt) || manualPaidAmt <= 0) {
+        setError("Please enter the exact Amount Paid (₹) before submitting.");
+        return;
+      }
+      if (!paymentUtr.trim()) {
+        setError("Please enter the UTR / Transaction Reference Number (Mandatory) before submitting.");
+        return;
+      }
+    } else {
+      if (!manualEnrollmentNumber.trim() || !manualSerialNumber.trim()) {
+        setError("Manual Enrollment Number and Serial / Certificate Number are mandatory.");
+        return;
+      }
     }
     if (!declarationAccepted) {
       setError("Please accept the Undertaking & Declaration before submitting.");
@@ -286,11 +316,18 @@ export function AdmissionWizard({
           courseName: selectedCourse?.title,
           courseCode: selectedCourse?.code,
           franchiseId: franchiseId || null,
-          paymentScreenshotUrl,
+          paymentScreenshotUrl: paymentScreenshotUrl || null,
           paymentUtr: paymentUtr.trim(),
-          registrationFeePaid: Math.round(Number(paymentAmountPaid || regFeeAmount)),
+          registrationFeePaid: Number.isFinite(manualPaidAmt) && manualPaidAmt > 0 ? Math.round(manualPaidAmt) : 0,
           session,
           studyMode,
+          ...(adminOfflineMode
+            ? {
+                autoApprove: true,
+                enrollmentNumber: manualEnrollmentNumber.trim().toUpperCase(),
+                serialNumber: manualSerialNumber.trim().toUpperCase(),
+              }
+            : {}),
           fullName: fullName.toUpperCase(),
           fatherName: fatherName.toUpperCase(),
           motherName: motherName.toUpperCase(),
@@ -318,11 +355,16 @@ export function AdmissionWizard({
       if (!res.ok) {
         setError(data.error || "Failed to submit application.");
       } else {
-        setSubmittedApp({
+        const finalApp = {
           ...data.application,
           extraDetailsJson:
             data.application.extraDetailsJson || JSON.stringify(extraDetails),
-        });
+        };
+        if (adminOfflineMode && onAdminEnrolled) {
+          onAdminEnrolled(finalApp);
+        } else {
+          setSubmittedApp(finalApp);
+        }
       }
     } catch {
       setError("Network error while submitting application.");
@@ -497,7 +539,10 @@ export function AdmissionWizard({
                   onChange={(e) => setSession(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-[#135589]"
                 >
-                  {getSessionsForDuration(selectedCourse?.duration).map((s) => (
+                  {(adminOfflineMode
+                    ? getOfflineSessionsForDuration(selectedCourse?.duration)
+                    : getSessionsForDuration(selectedCourse?.duration)
+                  ).map((s) => (
                     <option key={s} value={s}>
                       {s}
                     </option>
@@ -521,6 +566,51 @@ export function AdmissionWizard({
                   ))}
                 </select>
               </div>
+
+              {adminOfflineMode && (
+                <div className="md:col-span-2 rounded-xl border-2 border-amber-400 bg-amber-50/80 p-4 space-y-3">
+                  <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62]">
+                      Manual Enrollment &amp; Serial (Certificate) Numbers (Mandatory for Offline Enrollment) *
+                    </p>
+                    <p className="text-[11px] text-amber-900 mt-0.5">
+                      Enter the exact Enrollment Number and Serial Number manually. Duplicate numbers are automatically blocked.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Enrollment Number *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={manualEnrollmentNumber}
+                        onChange={(e) =>
+                          setManualEnrollmentNumber(e.target.value.toUpperCase())
+                        }
+                        placeholder="e.g., ESI0125DS10001"
+                        className="w-full px-3.5 py-2.5 text-sm border border-amber-400 rounded bg-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#F07228]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Serial / Certificate Number *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={manualSerialNumber}
+                        onChange={(e) =>
+                          setManualSerialNumber(e.target.value.toUpperCase())
+                        }
+                        placeholder="e.g., SNDS2510001"
+                        className="w-full px-3.5 py-2.5 text-sm border border-amber-400 rounded bg-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#F07228]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {selectedCourse && (

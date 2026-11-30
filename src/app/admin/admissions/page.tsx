@@ -8,16 +8,21 @@ import { apiFetch } from "@/lib/api";
 function AdmissionsLoader() {
   const [applications, setApplications] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [franchises, setFranchises] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       apiFetch("/admissions.php").then((r) => (r.ok ? r.json() : { applications: [] })),
       apiFetch("/courses.php").then((r) => (r.ok ? r.json() : { courses: [] })),
+      apiFetch("/franchises.php?public=true").then((r) =>
+        r.ok ? r.json() : { franchises: [] }
+      ),
     ])
-      .then(([appData, courseData]) => {
+      .then(([appData, courseData, frData]) => {
         setApplications(appData.applications || []);
         setCourses(courseData.courses || []);
+        setFranchises(frData.franchises || []);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -34,6 +39,7 @@ function AdmissionsLoader() {
     <AdminAdmissionsClient
       initialApplications={applications}
       courses={courses}
+      franchises={franchises}
     />
   );
 }

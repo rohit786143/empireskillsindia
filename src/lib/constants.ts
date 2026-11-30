@@ -186,6 +186,22 @@ export function getSessionsForDuration(duration?: string): readonly string[] {
   return open.length > 0 ? open : pool;
 }
 
+export function getOfflineSessionsForDuration(duration?: string): string[] {
+  const d = (duration || "").toLowerCase();
+  const isQuarterly = d.includes("3 month");
+  const months = isQuarterly ? ["Jan", "April", "July", "Oct"] : ["Jan", "July"];
+  const curYear = new Date().getFullYear();
+  // Last 2 years (e.g. 2024, 2025, 2026) + upcoming year (2027)
+  const years = [curYear + 1, curYear, curYear - 1, curYear - 2];
+  const list: string[] = [];
+  for (const y of years) {
+    for (const m of months) {
+      list.push(`${m} ${y}`);
+    }
+  }
+  return list;
+}
+
 export const STUDY_MODES = [
   "Regular",
   "Online",
