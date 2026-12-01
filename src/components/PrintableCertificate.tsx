@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer, ExternalLink, User, Award, FileSpreadsheet, Layers } from "lucide-react";
+import { apiFetch } from "@/lib/api";
 
 export interface CertificateSubjectRow {
   subject: string;
@@ -238,9 +239,13 @@ function OfficialHeaderBlock({
 function OfficialFooterBlock({
   issueDate,
   verifyUrl,
+  directorStampUrl,
+  directorSignUrl,
 }: {
   issueDate: string;
   verifyUrl: string;
+  directorStampUrl?: string;
+  directorSignUrl?: string;
 }) {
   return (
     <div className="space-y-2.5">
@@ -257,15 +262,31 @@ function OfficialFooterBlock({
         <div className="w-[155px]" />
       </div>
 
-      {/* Signatures */}
-      <div className="flex items-end justify-between pt-4 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
+      {/* Signatures (Bottom-Right: Official Stamp on top, Director Signature below Stamp, then Director label) */}
+      <div className="flex items-end justify-between pt-3 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
         <div className="text-center">
           <div className="h-5" />
           <p>Controller of Examination</p>
         </div>
-        <div className="text-center pr-6">
-          <div className="h-5" />
-          <p>Director</p>
+        <div className="text-center pr-6 flex flex-col items-center">
+          {directorStampUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={directorStampUrl}
+              alt="Official Institute Stamp"
+              className="h-[62px] w-auto object-contain mix-blend-multiply"
+            />
+          )}
+          {directorSignUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={directorSignUrl}
+              alt="Director Signature"
+              className="h-[38px] w-auto object-contain mix-blend-multiply mt-0.5"
+            />
+          )}
+          {!directorStampUrl && !directorSignUrl && <div className="h-5" />}
+          <p className="mt-0.5">Director</p>
         </div>
       </div>
 
@@ -300,6 +321,20 @@ export function PrintableCertificate({
   showActions?: boolean;
 }) {
   const [viewDoc, setViewDoc] = useState<"both" | "diploma" | "marksheet">("both");
+  const [directorStampUrl, setDirectorStampUrl] = useState<string>("");
+  const [directorSignUrl, setDirectorSignUrl] = useState<string>("");
+
+  useEffect(() => {
+    apiFetch(`/site-settings.php?_t=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) {
+          setDirectorStampUrl(d.settings.directorStampUrl || "");
+          setDirectorSignUrl(d.settings.directorSignUrl || "");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const siteBase =
     typeof window !== "undefined"
@@ -548,7 +583,12 @@ export function PrintableCertificate({
                 </div>
               </div>
 
-              <OfficialFooterBlock issueDate={certificate.issueDate} verifyUrl={verifyUrl} />
+              <OfficialFooterBlock
+                issueDate={certificate.issueDate}
+                verifyUrl={verifyUrl}
+                directorStampUrl={directorStampUrl}
+                directorSignUrl={directorSignUrl}
+              />
             </OrnamentalSheetFrame>
           )}
 
@@ -735,7 +775,12 @@ export function PrintableCertificate({
                 </table>
               </div>
 
-              <OfficialFooterBlock issueDate={certificate.issueDate} verifyUrl={verifyUrl} />
+              <OfficialFooterBlock
+                issueDate={certificate.issueDate}
+                verifyUrl={verifyUrl}
+                directorStampUrl={directorStampUrl}
+                directorSignUrl={directorSignUrl}
+              />
             </OrnamentalSheetFrame>
           )}
         </div>

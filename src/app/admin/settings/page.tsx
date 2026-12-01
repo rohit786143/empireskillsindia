@@ -37,6 +37,8 @@ function AdminSettingsContent() {
     adminAccountHolder: "",
     adminAccountNumber: "",
     adminIfscCode: "",
+    directorStampUrl: "",
+    directorSignUrl: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -458,6 +460,145 @@ function AdminSettingsContent() {
                   }
                   className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg uppercase"
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Diploma & Marksheet: Director Stamp & Signature (Bottom-Right above Director) */}
+          <div className="pt-4 border-t border-slate-200 space-y-4">
+            <div>
+              <h2 className="text-sm font-extrabold text-[#0B3D62] uppercase tracking-wide flex items-center gap-1.5">
+                <Upload className="w-4 h-4 text-[#F07228]" />
+                Diploma &amp; Marksheet — Director Stamp &amp; Signature
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Upload Official Stamp and Director Signature (PNG/JPG). Diploma aur Marksheet ke
+                bottom-right mein <strong>pehle Stamp, uske niche Signature, aur uske just niche
+                &ldquo;Director&rdquo;</strong> automatically print hoga.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              {/* 1. Official Stamp Upload */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2.5">
+                <p className="text-xs font-bold text-[#0B3D62]">1. Official Stamp (Top)</p>
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer text-xs font-bold text-[#0B3D62]">
+                  <Upload className="w-3.5 h-3.5" />
+                  {form.directorStampUrl ? "Change Stamp" : "Upload Stamp"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) {
+                        alert("Stamp image must be under 2 MB.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === "string") {
+                          setForm((prev) => ({ ...prev, directorStampUrl: reader.result as string }));
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {form.directorStampUrl ? (
+                  <div className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={form.directorStampUrl}
+                      alt="Director Stamp"
+                      className="h-14 w-auto object-contain border border-slate-200 rounded bg-white p-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, directorStampUrl: "" })}
+                      className="text-xs font-bold text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400">No stamp uploaded yet.</p>
+                )}
+              </div>
+
+              {/* 2. Director Signature Upload */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2.5">
+                <p className="text-xs font-bold text-[#0B3D62]">2. Director Signature (Below Stamp)</p>
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer text-xs font-bold text-[#0B3D62]">
+                  <Upload className="w-3.5 h-3.5" />
+                  {form.directorSignUrl ? "Change Signature" : "Upload Signature"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) {
+                        alert("Signature image must be under 2 MB.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === "string") {
+                          setForm((prev) => ({ ...prev, directorSignUrl: reader.result as string }));
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {form.directorSignUrl ? (
+                  <div className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={form.directorSignUrl}
+                      alt="Director Signature"
+                      className="h-12 w-auto object-contain border border-slate-200 rounded bg-white p-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, directorSignUrl: "" })}
+                      className="text-xs font-bold text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400">No signature uploaded yet.</p>
+                )}
+              </div>
+
+              {/* 3. Live Preview of Bottom-Right Director Block */}
+              <div className="bg-amber-50/60 border border-amber-200 rounded-lg p-3.5 flex flex-col items-center justify-end min-h-[135px] text-center">
+                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-auto">
+                  Live Certificate Preview
+                </span>
+                <div className="flex flex-col items-center pt-2">
+                  {form.directorStampUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={form.directorStampUrl}
+                      alt="Stamp Preview"
+                      className="h-14 w-auto object-contain mix-blend-multiply"
+                    />
+                  )}
+                  {form.directorSignUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={form.directorSignUrl}
+                      alt="Sign Preview"
+                      className="h-9 w-auto object-contain mix-blend-multiply mt-0.5"
+                    />
+                  )}
+                  <p className="text-xs font-bold text-slate-800 mt-0.5">Director</p>
+                </div>
               </div>
             </div>
           </div>

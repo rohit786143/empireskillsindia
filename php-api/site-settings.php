@@ -31,6 +31,8 @@ $defaults = [
     'adminAccountHolder' => 'EMPIRE EDUCATION FOUNDATION',
     'adminAccountNumber' => '628101010055997',
     'adminIfscCode'      => 'UBIN0536211',
+    'directorStampUrl'   => '',
+    'directorSignUrl'    => '',
 ];
 
 function load_site_settings(PDO $pdo, array $defaults): array {
