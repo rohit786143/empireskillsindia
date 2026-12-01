@@ -150,14 +150,16 @@ function send_smtp_mail(PDO $pdo, string $toEmail, string $toName, string $subje
 
     $safeFromName = str_replace(["\r", "\n"], '', $fromName);
     $safeToName = str_replace(["\r", "\n"], '', $toName ?: $toEmail);
+    $encodedFromName = '=?UTF-8?B?' . base64_encode($safeFromName) . '?=';
+    $encodedToName = '=?UTF-8?B?' . base64_encode($safeToName) . '?=';
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
     $msgId = '<' . uniqid('esi-', true) . '@empireskillsindia.com>';
 
     $headers = [
         "Date: " . date('r'),
-        "From: {$safeFromName} <{$user}>",
-        "Reply-To: {$safeFromName} <{$user}>",
-        "To: {$safeToName} <{$toEmail}>",
+        "From: {$encodedFromName} <{$user}>",
+        "Reply-To: {$encodedFromName} <{$user}>",
+        "To: {$encodedToName} <{$toEmail}>",
         "Subject: {$encodedSubject}",
         "Message-ID: {$msgId}",
         "MIME-Version: 1.0",
@@ -165,7 +167,7 @@ function send_smtp_mail(PDO $pdo, string $toEmail, string $toName, string $subje
         "Content-Transfer-Encoding: base64",
     ];
 
-    $rawMessage = implode("\r\n", $headers) . "\r\n\r\n" . chunk_split(base64_encode($htmlBody)) . "\r\n.";
+    $rawMessage = implode("\r\n", $headers) . "\r\n\r\n" . rtrim(chunk_split(base64_encode($htmlBody))) . "\r\n.";
     $sendRes = smtp_command($fp, $rawMessage, [250]);
     @fwrite($fp, "QUIT\r\n");
     fclose($fp);

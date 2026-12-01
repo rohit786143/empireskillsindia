@@ -164,10 +164,16 @@ if ($method === 'POST') {
         $enrollmentNumber = $genNums['enrollmentNumber'];
         $candidateSerial = $genNums['serialNumber'];
 
-        // Use the student's pre-assigned serial_number as certificate_number if not already used by another certificate
-        $chkCert = $pdo->prepare('SELECT id FROM certificates WHERE certificate_number = ? LIMIT 1');
-        $chkCert->execute([$candidateSerial]);
-        if (!$chkCert->fetch()) {
+        // Prevent duplicate VALID certificate generation for the same student's serial number
+        $chkCert = $pdo->prepare('SELECT id, status FROM certificates WHERE UPPER(TRIM(certificate_number)) = ? LIMIT 1');
+        $chkCert->execute([strtoupper(trim($candidateSerial))]);
+        $existingCertRow = $chkCert->fetch();
+        if ($existingCertRow && strtoupper((string)$existingCertRow['status']) === 'VALID') {
+            json_response([
+                'error' => "A valid certificate with Serial Number \"{$candidateSerial}\" has already been issued. To re-issue, please revoke or delete the old certificate from Certificate Registry first.",
+            ], 400);
+        }
+        if (!$existingCertRow) {
             $certificateNumber = $candidateSerial;
         }
         $subjects = sanitize_subjects($body['subjects'] ?? null);

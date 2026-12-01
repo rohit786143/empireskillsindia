@@ -7,6 +7,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 $identifier = trim((string)($_GET['cert'] ?? $_GET['identifier'] ?? ''));
 $dob = trim((string)($_GET['dob'] ?? ''));
+if (preg_match('/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/', $dob, $dm)) {
+    $dob = "{$dm[3]}-{$dm[2]}-{$dm[1]}";
+}
 $name = strtolower(trim((string)($_GET['name'] ?? '')));
 $qrMode = ($_GET['qr'] ?? '') === '1';
 

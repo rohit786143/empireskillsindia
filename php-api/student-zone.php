@@ -10,11 +10,19 @@ $pdo = get_db();
 ensure_franchise_schema($pdo);
 $method = $_SERVER['REQUEST_METHOD'];
 
+function normalize_dob_iso(string $raw): string {
+    $raw = trim($raw);
+    if (preg_match('/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/', $raw, $m)) {
+        return "{$m[3]}-{$m[2]}-{$m[1]}";
+    }
+    return $raw;
+}
+
 // POST: Submit Online Fee Receipt (for any enrolled student's own Study Center)
 if ($method === 'POST') {
     $body = get_json_body();
     $enrollmentNumber = strtoupper(trim((string)($body['enrollmentNumber'] ?? '')));
-    $dob = trim((string)($body['dob'] ?? ''));
+    $dob = normalize_dob_iso((string)($body['dob'] ?? ''));
     $feeHead = trim((string)($body['feeHead'] ?? 'Monthly Fee'));
     $amount = (int)($body['amount'] ?? 0);
     $utr = trim((string)($body['utr'] ?? ''));
@@ -81,7 +89,7 @@ if ($method !== 'GET') {
 }
 
 $enrollmentNumber = strtoupper(trim((string)($_GET['enrollmentNumber'] ?? '')));
-$dob = trim((string)($_GET['dob'] ?? ''));
+$dob = normalize_dob_iso((string)($_GET['dob'] ?? ''));
 
 if ($enrollmentNumber === '' || $dob === '') {
     json_response(['error' => 'Enrollment Number and Date of Birth are required.'], 400);

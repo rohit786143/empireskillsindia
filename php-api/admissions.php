@@ -225,7 +225,7 @@ if ($method === 'POST') {
         $courseId,
         $courseName,
         $courseCode ?: 'ESI-GEN',
-        trim((string)($body['session'] ?? 'July 2026')),
+        $sessionVal,
         trim((string)($body['studyMode'] ?? 'Regular')),
         $franchiseId,
         $franchiseName,
