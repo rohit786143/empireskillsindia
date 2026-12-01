@@ -11,6 +11,12 @@ import {
 import { formatINR } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 
+interface MarksheetSubjectDef {
+  subject: string;
+  maxMarks: number;
+  minMarks: number;
+}
+
 interface CourseItem {
   id: string;
   code: string;
@@ -28,6 +34,7 @@ interface CourseItem {
   feeBreakdownJson?: string | null;
   enrollmentPrefix?: string;
   serialPrefix?: string;
+  marksheetSubjects?: MarksheetSubjectDef[];
   isActive: boolean;
 }
 
@@ -74,6 +81,7 @@ export function AdminCoursesClient({
   const [courses, setCourses] = useState<CourseItem[]>(initialCourses);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [marksheetSubjects, setMarksheetSubjects] = useState<MarksheetSubjectDef[]>([]);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
@@ -134,6 +142,7 @@ export function AdminCoursesClient({
 
   function openNew() {
     setForm(EMPTY_FORM);
+    setMarksheetSubjects([]);
     setError("");
     setModalOpen(true);
   }
@@ -200,6 +209,15 @@ export function AdminCoursesClient({
       syllabusText,
       careersText,
     });
+    setMarksheetSubjects(
+      Array.isArray(c.marksheetSubjects)
+        ? c.marksheetSubjects.map((s) => ({
+            subject: s.subject || "",
+            maxMarks: Number(s.maxMarks || 100),
+            minMarks: Number(s.minMarks ?? Math.round(Number(s.maxMarks || 100) * 0.4)),
+          }))
+        : []
+    );
     setError("");
     setModalOpen(true);
   }
@@ -258,6 +276,13 @@ export function AdminCoursesClient({
         feeBreakdown,
         enrollmentPrefix: form.enrollmentPrefix.trim().toUpperCase(),
         serialPrefix: form.serialPrefix.trim().toUpperCase(),
+        marksheetSubjects: marksheetSubjects
+          .filter((s) => s.subject.trim() !== "")
+          .map((s) => ({
+            subject: s.subject.trim(),
+            maxMarks: Math.max(1, Number(s.maxMarks) || 100),
+            minMarks: Math.max(0, Number(s.minMarks) || 40),
+          })),
         studyMode: form.studyMode,
         overview: form.overview,
         syllabus: parseSyllabus(form.syllabusText),
@@ -370,7 +395,7 @@ export function AdminCoursesClient({
                     <div className="text-[10px] text-slate-500">
                       <span className="font-mono">{c.code}</span> • {c.category}
                     </div>
-                    {(c.enrollmentPrefix || c.serialPrefix) && (
+                    {(c.enrollmentPrefix || c.serialPrefix || (c.marksheetSubjects && c.marksheetSubjects.length > 0)) && (
                       <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-mono">
                         {c.enrollmentPrefix && (
                           <span className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[#0B3D62] font-bold">
@@ -380,6 +405,11 @@ export function AdminCoursesClient({
                         {c.serialPrefix && (
                           <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[#D65B14] font-bold">
                             Sr: {c.serialPrefix}
+                          </span>
+                        )}
+                        {c.marksheetSubjects && c.marksheetSubjects.length > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-sans font-bold">
+                            {c.marksheetSubjects.length} Subjects
                           </span>
                         )}
                       </div>
@@ -782,6 +812,132 @@ export function AdminCoursesClient({
                       </>
                     )}
                   </p>
+                )}
+              </div>
+
+              {/* Marksheet / Certificate Subjects Editor (Auto-Loaded in Certificate Generator) */}
+              <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/40 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-extrabold text-[#0B3D62] uppercase tracking-wide text-[11px]">
+                      Marksheet / Certificate Subjects (Auto-Loaded on Certificate Generation)
+                    </p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      Yahan is course ke sabhi subjects, Max Marks aur Min Marks save kar dein —
+                      Certificate Generate karte waqt ye automatically load ho jayenge.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMarksheetSubjects((prev) => [
+                        ...prev,
+                        { subject: "", maxMarks: 100, minMarks: 40 },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B3D62] hover:bg-[#135589] text-white font-bold text-[11px] shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Subject
+                  </button>
+                </div>
+
+                {marksheetSubjects.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 bg-white border border-dashed border-slate-300 rounded-lg p-3 text-center">
+                    No subjects added yet for this course. Click <strong>+ Add Subject</strong> to
+                    define subjects for marksheet &amp; diploma.
+                  </p>
+                ) : (
+                  <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                    <table className="w-full text-[11px]">
+                      <thead className="bg-[#0B3D62] text-white uppercase">
+                        <tr>
+                          <th className="py-2 px-2.5 text-left">Subject Name</th>
+                          <th className="py-2 px-2 w-24 text-center">Max Marks</th>
+                          <th className="py-2 px-2 w-24 text-center">Min Marks</th>
+                          <th className="py-2 px-2 w-10"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {marksheetSubjects.map((sub, idx) => (
+                          <tr key={idx}>
+                            <td className="p-1.5">
+                              <input
+                                type="text"
+                                value={sub.subject}
+                                onChange={(e) =>
+                                  setMarksheetSubjects((prev) =>
+                                    prev.map((row, i) =>
+                                      i === idx ? { ...row, subject: e.target.value } : row
+                                    )
+                                  )
+                                }
+                                placeholder={`Subject ${idx + 1} name`}
+                                className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min={1}
+                                value={sub.maxMarks}
+                                onChange={(e) =>
+                                  setMarksheetSubjects((prev) =>
+                                    prev.map((row, i) =>
+                                      i === idx
+                                        ? { ...row, maxMarks: Math.max(1, Number(e.target.value) || 0) }
+                                        : row
+                                    )
+                                  )
+                                }
+                                className="w-full px-2 py-1.5 border border-slate-300 rounded text-center font-semibold text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min={0}
+                                value={sub.minMarks}
+                                onChange={(e) =>
+                                  setMarksheetSubjects((prev) =>
+                                    prev.map((row, i) =>
+                                      i === idx
+                                        ? { ...row, minMarks: Math.max(0, Number(e.target.value) || 0) }
+                                        : row
+                                    )
+                                  )
+                                }
+                                className="w-full px-2 py-1.5 border border-slate-300 rounded text-center font-semibold text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMarksheetSubjects((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="p-1 text-red-600 hover:bg-red-50 rounded"
+                                title="Remove Subject"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        <tr className="bg-amber-50/70 font-bold text-[#0B3D62]">
+                          <td className="py-2 px-2.5">
+                            TOTAL ({marksheetSubjects.length} Subjects)
+                          </td>
+                          <td className="py-2 px-2 text-center">
+                            {marksheetSubjects.reduce((s, r) => s + (Number(r.maxMarks) || 0), 0)}
+                          </td>
+                          <td className="py-2 px-2 text-center">
+                            {marksheetSubjects.reduce((s, r) => s + (Number(r.minMarks) || 0), 0)}
+                          </td>
+                          <td></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
 

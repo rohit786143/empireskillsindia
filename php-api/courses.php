@@ -6,6 +6,28 @@ require_once __DIR__ . '/enrichers.php';
 $pdo = get_db();
 $method = $_SERVER['REQUEST_METHOD'];
 
+function sanitize_course_marksheet_subjects($raw): ?string {
+    if ($raw === null) return null;
+    if (is_string($raw)) {
+        $raw = json_decode($raw, true);
+    }
+    if (!is_array($raw)) return json_encode([], JSON_UNESCAPED_UNICODE);
+    $clean = [];
+    foreach ($raw as $item) {
+        if (!is_array($item)) continue;
+        $name = trim((string)($item['subject'] ?? ''));
+        if ($name === '') continue;
+        $max = max(1, (int)($item['maxMarks'] ?? 100));
+        $min = max(0, (int)($item['minMarks'] ?? (int)round($max * 0.4)));
+        $clean[] = [
+            'subject'  => $name,
+            'maxMarks' => $max,
+            'minMarks' => $min,
+        ];
+    }
+    return json_encode($clean, JSON_UNESCAPED_UNICODE);
+}
+
 // GET: single course (?id=... or ?slug=...) OR filtered list
 if ($method === 'GET') {
     ensure_official_courses_if_empty($pdo);
@@ -92,15 +114,19 @@ if ($method === 'POST') {
     try { $pdo->exec('ALTER TABLE courses ADD COLUMN fee_breakdown_json LONGTEXT DEFAULT NULL'); } catch (PDOException $e) {}
     try { $pdo->exec('ALTER TABLE courses ADD COLUMN enrollment_prefix VARCHAR(64) DEFAULT NULL'); } catch (PDOException $e) {}
     try { $pdo->exec('ALTER TABLE courses ADD COLUMN serial_prefix VARCHAR(64) DEFAULT NULL'); } catch (PDOException $e) {}
+    try { $pdo->exec('ALTER TABLE courses ADD COLUMN marksheet_subjects_json LONGTEXT DEFAULT NULL'); } catch (PDOException $e) {}
 
     $enrollmentPrefix = strtoupper(trim((string)($body['enrollmentPrefix'] ?? '')));
     $serialPrefix = strtoupper(trim((string)($body['serialPrefix'] ?? '')));
+    $marksheetSubjectsJson = array_key_exists('marksheetSubjects', $body)
+        ? sanitize_course_marksheet_subjects($body['marksheetSubjects'])
+        : null;
 
     $id = generate_cuid();
     try {
         $stmt = $pdo->prepare(
-            'INSERT INTO courses (id, code, slug, title, category, duration, eligibility, fee, registration_fee, study_mode, overview, syllabus_json, career_opportunities_json, fee_breakdown_json, enrollment_prefix, serial_prefix, featured, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO courses (id, code, slug, title, category, duration, eligibility, fee, registration_fee, study_mode, overview, syllabus_json, career_opportunities_json, fee_breakdown_json, enrollment_prefix, serial_prefix, marksheet_subjects_json, featured, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $id,
@@ -119,6 +145,7 @@ if ($method === 'POST') {
             $feeBreakdownJson,
             $enrollmentPrefix !== '' ? $enrollmentPrefix : null,
             $serialPrefix !== '' ? $serialPrefix : null,
+            $marksheetSubjectsJson,
             isset($body['featured']) ? ($body['featured'] ? 1 : 0) : 1,
             isset($body['isActive']) ? ($body['isActive'] ? 1 : 0) : 1,
         ]);
@@ -197,6 +224,11 @@ if ($method === 'PATCH' || $method === 'PUT') {
         $sp = strtoupper(trim((string)$body['serialPrefix']));
         $fields[] = '`serial_prefix` = ?';
         $params[] = $sp !== '' ? $sp : null;
+    }
+    if (array_key_exists('marksheetSubjects', $body)) {
+        try { $pdo->exec('ALTER TABLE courses ADD COLUMN marksheet_subjects_json LONGTEXT DEFAULT NULL'); } catch (PDOException $e) {}
+        $fields[] = '`marksheet_subjects_json` = ?';
+        $params[] = sanitize_course_marksheet_subjects($body['marksheetSubjects']);
     }
 
     if (!empty($fields)) {

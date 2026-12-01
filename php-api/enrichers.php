@@ -25,6 +25,27 @@ function enrich_course(array $rawRow, array $mapped): array {
     $mapped['grandTotalFee'] = (int)$mapped['fee'] + $examFee;
     $mapped['enrollmentPrefix'] = !empty($rawRow['enrollment_prefix']) ? trim((string)$rawRow['enrollment_prefix']) : '';
     $mapped['serialPrefix'] = !empty($rawRow['serial_prefix']) ? trim((string)$rawRow['serial_prefix']) : '';
+
+    $msRaw = $rawRow['marksheet_subjects_json'] ?? null;
+    $msList = [];
+    if (!empty($msRaw)) {
+        $decMs = json_decode((string)$msRaw, true);
+        if (is_array($decMs)) {
+            foreach ($decMs as $item) {
+                if (!is_array($item)) continue;
+                $sName = trim((string)($item['subject'] ?? ''));
+                if ($sName === '') continue;
+                $maxM = max(1, (int)($item['maxMarks'] ?? 100));
+                $minM = max(0, (int)($item['minMarks'] ?? (int)round($maxM * 0.4)));
+                $msList[] = [
+                    'subject'  => $sName,
+                    'maxMarks' => $maxM,
+                    'minMarks' => $minM,
+                ];
+            }
+        }
+    }
+    $mapped['marksheetSubjects'] = $msList;
     return $mapped;
 }
 

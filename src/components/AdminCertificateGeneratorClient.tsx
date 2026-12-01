@@ -37,11 +37,32 @@ interface EnrolledStudentOption {
   resultJson?: string | null;
 }
 
+interface CourseMarksheetSubject {
+  subject: string;
+  maxMarks: number;
+  minMarks: number;
+}
+
 interface CourseOption {
   id: string;
   code: string;
   title: string;
   duration: string;
+  marksheetSubjects?: CourseMarksheetSubject[];
+}
+
+function findMatchingCourse(
+  courses: CourseOption[],
+  courseCode?: string | null,
+  courseName?: string | null
+): CourseOption | undefined {
+  const codeUp = (courseCode || "").trim().toUpperCase();
+  const nameLo = (courseName || "").trim().toLowerCase();
+  return courses.find(
+    (c) =>
+      (codeUp && c.code.trim().toUpperCase() === codeUp) ||
+      (nameLo && c.title.trim().toLowerCase() === nameLo)
+  );
 }
 
 function computeOfficialGrade(pct: number): string {
@@ -54,7 +75,8 @@ function computeOfficialGrade(pct: number): string {
 
 function getDefaultSubjectsForCourse(
   courseName: string,
-  savedResultJson?: string | null
+  savedResultJson?: string | null,
+  courseObj?: CourseOption
 ): CertificateSubjectRow[] {
   if (savedResultJson) {
     try {
@@ -70,6 +92,14 @@ function getDefaultSubjectsForCourse(
     } catch {
       // fallback below
     }
+  }
+  if (courseObj?.marksheetSubjects && courseObj.marksheetSubjects.length > 0) {
+    return courseObj.marksheetSubjects.map((s) => ({
+      subject: s.subject,
+      maxMarks: Number(s.maxMarks || 100),
+      minMarks: Number(s.minMarks ?? Math.round(Number(s.maxMarks || 100) * 0.4)),
+      marksSecured: 0,
+    }));
   }
   const lower = (courseName || "").toLowerCase();
   if (lower.includes("hair") && lower.includes("skin")) {
@@ -137,7 +167,11 @@ export function AdminCertificateGeneratorClient({
     photoUrl: "",
   });
   const [quickSubjects, setQuickSubjects] = useState<CertificateSubjectRow[]>(
-    getDefaultSubjectsForCourse(courses[0]?.title || "Diploma in Hair & Skin Care")
+    getDefaultSubjectsForCourse(
+      courses[0]?.title || "Diploma in Hair & Skin Care",
+      null,
+      courses[0]
+    )
   );
 
   const selectedStudent = students.find((s) => s.id === selectedStudentId);
@@ -149,10 +183,19 @@ export function AdminCertificateGeneratorClient({
     setEnrolledStudyCentre(
       selectedStudent.franchiseName || "Empire Institute of Skills Technology, Mandi"
     );
-    setEnrolledSubjects(
-      getDefaultSubjectsForCourse(selectedStudent.courseName, selectedStudent.resultJson)
+    const matchedCourse = findMatchingCourse(
+      courses,
+      selectedStudent.courseCode,
+      selectedStudent.courseName
     );
-  }, [selectedStudentId, selectedStudent]);
+    setEnrolledSubjects(
+      getDefaultSubjectsForCourse(
+        selectedStudent.courseName,
+        selectedStudent.resultJson,
+        matchedCourse
+      )
+    );
+  }, [selectedStudentId, selectedStudent, courses]);
 
   // Live totals for Mode 1 (Enrolled)
   const enrolledTotalMax = enrolledSubjects.reduce((s, r) => s + (Number(r.maxMarks) || 0), 0);
@@ -206,7 +249,7 @@ export function AdminCertificateGeneratorClient({
       courseCode: found?.code || prev.courseCode,
       duration: found?.duration || prev.duration,
     }));
-    setQuickSubjects(getDefaultSubjectsForCourse(courseTitle));
+    setQuickSubjects(getDefaultSubjectsForCourse(courseTitle, null, found));
   }
 
   async function handleGenerateFromEnrolled(e: React.FormEvent) {
