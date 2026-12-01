@@ -41,12 +41,18 @@ export interface AdmissionFormRecord {
 
 function CharBoxes({ value, count }: { value: string; count: number }) {
   const chars = (value || "").toUpperCase().split("");
+  const boxCls =
+    count > 14
+      ? "w-[15.5px] h-[20px] text-[9.5px]"
+      : count > 12
+      ? "w-[17px] h-[20px] text-[10px]"
+      : "w-[19px] h-[20px] text-[10.5px]";
   return (
     <div className="inline-flex flex-nowrap">
       {Array.from({ length: count }).map((_, i) => (
         <span
           key={i}
-          className="inline-flex items-center justify-center w-[19px] h-[20px] border border-slate-700 -ml-px text-[10.5px] font-bold font-mono text-slate-900 bg-white shrink-0"
+          className={`inline-flex items-center justify-center ${boxCls} border border-slate-700 -ml-px font-bold font-mono text-slate-900 bg-white shrink-0`}
         >
           {chars[i] || ""}
         </span>
@@ -97,7 +103,11 @@ export function PrintableAdmissionForm({
     .filter(Boolean)
     .join(", ");
   const correspondenceFull = extra.correspondenceAddress || permanentFull;
+  const enrollmentClean = (record.enrollmentNumber || "")
+    .trim()
+    .replace(/[^A-Z0-9]/gi, "");
   const regNo = record.enrollmentNumber || record.applicationRef;
+  const regBoxCount = Math.max(12, enrollmentClean.length);
 
   const createdDate = record.createdAt ? new Date(record.createdAt) : new Date();
   const formattedSlashDate = isNaN(createdDate.getTime())
@@ -185,12 +195,12 @@ export function PrintableAdmissionForm({
           </div>
 
           {/* Header Row: Logo + Session/Reg/Aadhar + Photo */}
-          <div className="grid grid-cols-12 gap-3 items-start mb-3">
-            <div className="col-span-4 pt-1">
-              <BrandLogo height={48} />
+          <div className="grid grid-cols-12 gap-2 items-start mb-3">
+            <div className="col-span-3 pt-1">
+              <BrandLogo height={42} />
             </div>
 
-            <div className="col-span-5 space-y-2 text-[11px]">
+            <div className="col-span-6 space-y-2 text-[11px]">
               <div className="flex items-center gap-2">
                 <span className="font-semibold">Session:</span>
                 <span className="flex-1 border-b border-slate-700 font-bold text-[#0B3D62] px-1 uppercase">
@@ -199,7 +209,7 @@ export function PrintableAdmissionForm({
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-24 shrink-0 font-semibold">Registration No.</span>
-                <CharBoxes value={regNo.replace(/[^A-Z0-9]/gi, "")} count={12} />
+                <CharBoxes value={enrollmentClean} count={regBoxCount} />
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-24 shrink-0 font-semibold">Aadhar No.</span>
