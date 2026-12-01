@@ -18,6 +18,7 @@ import {
   Send,
 } from "lucide-react";
 import { AdminGuard } from "@/components/AdminGuard";
+import { GoogleSheetSyncCard } from "@/components/GoogleSheetSyncCard";
 import { apiFetch } from "@/lib/api";
 import { INSTITUTE_INFO } from "@/lib/constants";
 
@@ -616,6 +617,9 @@ function AdminSettingsContent() {
           </button>
         </div>
       </form>
+
+      {/* Live Google Sheets Sync (Master — Separate Tab Per Franchise) */}
+      <GoogleSheetSyncCard scope="admin" />
 
       {/* Danger Zone: Clear All Test Students & Payment Entries */}
       <form

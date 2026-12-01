@@ -23,8 +23,10 @@ import {
   Upload,
   Users,
   IndianRupee,
+  FileSpreadsheet,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { GoogleSheetSyncCard } from "./GoogleSheetSyncCard";
 import {
   PrintableAdmissionForm,
   type AdmissionFormRecord,
@@ -255,6 +257,7 @@ export function FranchiseDashboardClient() {
 
   // Center Payment QR & Bank settings modal
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [payForm, setPayForm] = useState({
     paymentQrUrl: "",
     upiId: "",
@@ -749,6 +752,14 @@ export function FranchiseDashboardClient() {
             >
               <QrCode className="w-3.5 h-3.5" />
               Payment QR &amp; Bank
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheetModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Google Sheet Sync
             </button>
             <button
               type="button"
@@ -3348,6 +3359,32 @@ export function FranchiseDashboardClient() {
                   className="max-h-[65vh] w-auto object-contain rounded"
                 />
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Google Sheet Live Sync Modal (Available for Main Center & All Partner Franchises) */}
+      {sheetModalOpen && (
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setSheetModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#0B3D62] text-white px-5 py-4 flex items-center justify-between">
+              <h3 className="font-bold text-sm flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-300" />
+                Live Google Sheet Sync — {franchise?.centerName}
+              </h3>
+              <button type="button" onClick={() => setSheetModalOpen(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 max-h-[82vh] overflow-y-auto">
+              <GoogleSheetSyncCard scope="franchise" isMainCenter={isMainCenter} compact />
             </div>
           </div>
         </div>

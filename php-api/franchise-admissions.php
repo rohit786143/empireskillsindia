@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/sheets-sync.php';
 
 $pdo = get_db();
 ensure_franchise_schema($pdo);
@@ -181,6 +182,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                         send_student_payment_receipt($pdo, $rRow, $newSubTxn);
                     }
                 }
+                sync_application_to_sheets($pdo, $appRow['id']);
             }
             $pdo->prepare('UPDATE student_fee_submissions SET status = "APPROVED", remarks = ? WHERE id = ?')
                 ->execute([$subRemarks ?: 'Verified & Approved', $subId]);
@@ -237,6 +239,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
         if ($isMainCenter && $updRow) {
             send_student_payment_receipt($pdo, $updRow, $newCollectTxn);
         }
+        sync_application_to_sheets($pdo, $id);
         $mapped = enrich_application($updRow, map_application($updRow));
         $mapped['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
         json_response(['application' => $mapped]);
@@ -544,6 +547,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
     }
     $mapped = enrich_application($updRow, map_application($updRow));
     $mapped['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
+    sync_application_to_sheets($pdo, $id);
 
     json_response(['application' => $mapped]);
 }

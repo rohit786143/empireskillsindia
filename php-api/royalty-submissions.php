@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/sheets-sync.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -111,6 +112,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             $updRow = $aStmt->fetch();
             $updatedApp = enrich_application($updRow, map_application($updRow));
             send_franchise_royalty_receipt($pdo, $updRow, $newFrTxn);
+            sync_application_to_sheets($pdo, $appRow['id']);
         }
 
         $pdo->prepare('UPDATE franchise_royalty_submissions SET status = "APPROVED", admin_remarks = ? WHERE id = ?')

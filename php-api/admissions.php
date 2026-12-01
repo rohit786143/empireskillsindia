@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/sheets-sync.php';
 
 $pdo = get_db();
 ensure_franchise_schema($pdo);
@@ -259,6 +260,7 @@ if ($method === 'POST') {
     $row = $pdo->prepare('SELECT * FROM admission_applications WHERE id = ?');
     $row->execute([$id]);
     $createdRow = $row->fetch();
+    sync_application_to_sheets($pdo, $id);
     json_response(['application' => enrich_application($createdRow, map_application($createdRow))], 201);
 }
 
@@ -494,6 +496,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
     }
     $mappedUpd = enrich_application($updRow, map_application($updRow));
     $mappedUpd['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
+    sync_application_to_sheets($pdo, $id);
     json_response(['application' => $mappedUpd]);
 }
 
