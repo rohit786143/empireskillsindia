@@ -32,8 +32,8 @@ $defaults = [
     'adminAccountNumber' => '628101010055997',
     'adminIfscCode'      => 'UBIN0536211',
     'directorStampUrl'   => '/cert-assets/official-stamp.png',
-    'directorSignUrl'    => '/cert-assets/director-sign.png',
-    'controllerSignUrl'  => '/cert-assets/controller-sign.png',
+    'directorSignUrl'    => '/cert-assets/director-sign.png?v=2',
+    'controllerSignUrl'  => '/cert-assets/controller-sign.png?v=2',
 ];
 
 function load_site_settings(PDO $pdo, array $defaults): array {
@@ -47,6 +47,12 @@ function load_site_settings(PDO $pdo, array $defaults): array {
             // Fall back to official Main Admin QR/UPI and Official Stamp/Signatures if stored values are empty
             foreach (['adminPaymentQrUrl', 'adminUpiId', 'adminBankName', 'adminAccountHolder', 'adminAccountNumber', 'adminIfscCode', 'directorStampUrl', 'directorSignUrl', 'controllerSignUrl'] as $pk) {
                 if (empty($merged[$pk])) $merged[$pk] = $defaults[$pk];
+            }
+            if ($merged['directorSignUrl'] === '/cert-assets/director-sign.png') {
+                $merged['directorSignUrl'] = $defaults['directorSignUrl'];
+            }
+            if ($merged['controllerSignUrl'] === '/cert-assets/controller-sign.png') {
+                $merged['controllerSignUrl'] = $defaults['controllerSignUrl'];
             }
             return $merged;
         }

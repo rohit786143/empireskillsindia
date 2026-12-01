@@ -333,8 +333,8 @@ export function PrintableCertificate({
 }) {
   const [viewDoc, setViewDoc] = useState<"both" | "diploma" | "marksheet">("both");
   const [directorStampUrl, setDirectorStampUrl] = useState<string>("/cert-assets/official-stamp.png");
-  const [directorSignUrl, setDirectorSignUrl] = useState<string>("/cert-assets/director-sign.png");
-  const [controllerSignUrl, setControllerSignUrl] = useState<string>("/cert-assets/controller-sign.png");
+  const [directorSignUrl, setDirectorSignUrl] = useState<string>("/cert-assets/director-sign.png?v=2");
+  const [controllerSignUrl, setControllerSignUrl] = useState<string>("/cert-assets/controller-sign.png?v=2");
 
   useEffect(() => {
     apiFetch(`/site-settings.php?_t=${Date.now()}`)
