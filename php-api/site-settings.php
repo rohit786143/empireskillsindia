@@ -33,6 +33,7 @@ $defaults = [
     'adminIfscCode'      => 'UBIN0536211',
     'directorStampUrl'   => '',
     'directorSignUrl'    => '',
+    'controllerSignUrl'  => '',
 ];
 
 function load_site_settings(PDO $pdo, array $defaults): array {

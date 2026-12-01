@@ -241,11 +241,13 @@ function OfficialFooterBlock({
   verifyUrl,
   directorStampUrl,
   directorSignUrl,
+  controllerSignUrl,
 }: {
   issueDate: string;
   verifyUrl: string;
   directorStampUrl?: string;
   directorSignUrl?: string;
+  controllerSignUrl?: string;
 }) {
   return (
     <div className="space-y-2.5">
@@ -262,10 +264,19 @@ function OfficialFooterBlock({
         <div className="w-[155px]" />
       </div>
 
-      {/* Signatures (Bottom-Right: Official Stamp on top, Director Signature below Stamp, then Director label) */}
+      {/* Signatures (Left: Controller of Examination; Right: Official Stamp -> Director Signature -> Director) */}
       <div className="flex items-end justify-between pt-3 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
-        <div className="text-center">
-          <div className="h-5" />
+        <div className="text-center flex flex-col items-center">
+          {controllerSignUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={controllerSignUrl}
+              alt="Controller of Examination Signature"
+              className="h-[38px] w-auto object-contain mix-blend-multiply mb-0.5"
+            />
+          ) : (
+            <div className="h-5" />
+          )}
           <p>Controller of Examination</p>
         </div>
         <div className="text-center pr-6 flex flex-col items-center">
@@ -323,6 +334,7 @@ export function PrintableCertificate({
   const [viewDoc, setViewDoc] = useState<"both" | "diploma" | "marksheet">("both");
   const [directorStampUrl, setDirectorStampUrl] = useState<string>("");
   const [directorSignUrl, setDirectorSignUrl] = useState<string>("");
+  const [controllerSignUrl, setControllerSignUrl] = useState<string>("");
 
   useEffect(() => {
     apiFetch(`/site-settings.php?_t=${Date.now()}`)
@@ -331,6 +343,7 @@ export function PrintableCertificate({
         if (d?.settings) {
           setDirectorStampUrl(d.settings.directorStampUrl || "");
           setDirectorSignUrl(d.settings.directorSignUrl || "");
+          setControllerSignUrl(d.settings.controllerSignUrl || "");
         }
       })
       .catch(() => {});
@@ -588,6 +601,7 @@ export function PrintableCertificate({
                 verifyUrl={verifyUrl}
                 directorStampUrl={directorStampUrl}
                 directorSignUrl={directorSignUrl}
+                controllerSignUrl={controllerSignUrl}
               />
             </OrnamentalSheetFrame>
           )}
@@ -780,6 +794,7 @@ export function PrintableCertificate({
                 verifyUrl={verifyUrl}
                 directorStampUrl={directorStampUrl}
                 directorSignUrl={directorSignUrl}
+                controllerSignUrl={controllerSignUrl}
               />
             </OrnamentalSheetFrame>
           )}
