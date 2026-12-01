@@ -19,6 +19,8 @@ import {
 } from "@/components/HomeClientSections";
 import { StudentReviewsSection } from "@/components/StudentReviewsSection";
 import { OurTeamSection } from "@/components/OurTeamSection";
+import { OurPlacementsSection } from "@/components/OurPlacementsSection";
+import { OurPartnersSection } from "@/components/OurPartnersSection";
 import { HeroGallerySlider } from "@/components/HeroGallerySlider";
 import { apiFetch } from "@/lib/api";
 
@@ -284,7 +286,13 @@ export default function HomePage() {
       {/* 4. Leadership & Faculty — Our Team (Admin Managed) */}
       <OurTeamSection mode="section" />
 
-      {/* 5. Student Voices & Alumni Reviews (4-Card Right-to-Left Slider) */}
+      {/* 5. Our Placed Students — Placement Showcase (Admin Managed) */}
+      <OurPlacementsSection />
+
+      {/* 6. Our Partners — Auto-Moving Logo Slider (Admin Managed) */}
+      <OurPartnersSection />
+
+      {/* 7. Student Voices & Alumni Reviews (4-Card Right-to-Left Slider) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <StudentReviewsSection />
       </div>

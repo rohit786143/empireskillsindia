@@ -19,6 +19,8 @@ import {
   Image as ImageIcon,
   MessageSquareHeart,
   UsersRound,
+  Briefcase,
+  Handshake,
   FileText,
   Settings,
   LogOut,
@@ -67,6 +69,8 @@ const ADMIN_SETTINGS_NAV = [
   { label: "Photo Gallery Manager", href: "/admin/gallery", icon: ImageIcon },
   { label: "Student Reviews", href: "/admin/reviews", icon: MessageSquareHeart },
   { label: "Our Team", href: "/admin/team", icon: UsersRound },
+  { label: "Student Placements", href: "/admin/placements", icon: Briefcase },
+  { label: "Our Partners", href: "/admin/partners", icon: Handshake },
   { label: "About Us Page", href: "/admin/about", icon: FileText },
   { label: "Contact & Settings", href: "/admin/settings", icon: Settings },
 ];
