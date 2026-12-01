@@ -139,6 +139,19 @@ if ($method === 'POST') {
 
         $enrollmentNumber = $manualEnr;
         $serialNumber = $manualSer;
+    } else {
+        // Auto-generate course-prefixed Enrollment Number & Serial Number immediately on admission submission
+        // so the student's Printable Admission Form displays their official Enrollment No. right away.
+        $genNums = generate_course_enrollment_and_serial(
+            $pdo,
+            $courseId,
+            $courseCode ?: null,
+            null,
+            null,
+            $sessionVal
+        );
+        $enrollmentNumber = $genNums['enrollmentNumber'];
+        $serialNumber = $genNums['serialNumber'];
     }
     $approvedAt = $isDirectApproved ? date('Y-m-d H:i:s') : null;
 
@@ -245,7 +258,8 @@ if ($method === 'POST') {
 
     $row = $pdo->prepare('SELECT * FROM admission_applications WHERE id = ?');
     $row->execute([$id]);
-    json_response(['application' => map_application($row->fetch())], 201);
+    $createdRow = $row->fetch();
+    json_response(['application' => enrich_application($createdRow, map_application($createdRow))], 201);
 }
 
 // PATCH / PUT: approve, reject, record fee payments, or update marks [Admin]
