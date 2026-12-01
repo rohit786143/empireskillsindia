@@ -265,14 +265,14 @@ function OfficialFooterBlock({
       </div>
 
       {/* Signatures (Left: Controller of Examination; Right: Official Stamp -> Director Signature -> Director) */}
-      <div className="flex items-end justify-between pt-3 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
+      <div className="flex items-end justify-between pt-2 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
         <div className="text-center flex flex-col items-center">
           {controllerSignUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={controllerSignUrl}
               alt="Controller of Examination Signature"
-              className="h-[38px] w-auto object-contain mix-blend-multiply mb-0.5"
+              className="h-[40px] w-auto object-contain mix-blend-multiply mb-0.5"
             />
           ) : (
             <div className="h-5" />
@@ -285,7 +285,7 @@ function OfficialFooterBlock({
             <img
               src={directorStampUrl}
               alt="Official Institute Stamp"
-              className="h-[62px] w-auto object-contain mix-blend-multiply"
+              className="h-[72px] w-auto object-contain mix-blend-multiply"
             />
           )}
           {directorSignUrl && (
@@ -293,7 +293,7 @@ function OfficialFooterBlock({
             <img
               src={directorSignUrl}
               alt="Director Signature"
-              className="h-[38px] w-auto object-contain mix-blend-multiply mt-0.5"
+              className="h-[42px] w-auto object-contain mix-blend-multiply -mt-1"
             />
           )}
           {!directorStampUrl && !directorSignUrl && <div className="h-5" />}
@@ -332,18 +332,18 @@ export function PrintableCertificate({
   showActions?: boolean;
 }) {
   const [viewDoc, setViewDoc] = useState<"both" | "diploma" | "marksheet">("both");
-  const [directorStampUrl, setDirectorStampUrl] = useState<string>("");
-  const [directorSignUrl, setDirectorSignUrl] = useState<string>("");
-  const [controllerSignUrl, setControllerSignUrl] = useState<string>("");
+  const [directorStampUrl, setDirectorStampUrl] = useState<string>("/cert-assets/official-stamp.png");
+  const [directorSignUrl, setDirectorSignUrl] = useState<string>("/cert-assets/director-sign.png");
+  const [controllerSignUrl, setControllerSignUrl] = useState<string>("/cert-assets/controller-sign.png");
 
   useEffect(() => {
     apiFetch(`/site-settings.php?_t=${Date.now()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.settings) {
-          setDirectorStampUrl(d.settings.directorStampUrl || "");
-          setDirectorSignUrl(d.settings.directorSignUrl || "");
-          setControllerSignUrl(d.settings.controllerSignUrl || "");
+          if (d.settings.directorStampUrl) setDirectorStampUrl(d.settings.directorStampUrl);
+          if (d.settings.directorSignUrl) setDirectorSignUrl(d.settings.directorSignUrl);
+          if (d.settings.controllerSignUrl) setControllerSignUrl(d.settings.controllerSignUrl);
         }
       })
       .catch(() => {});
