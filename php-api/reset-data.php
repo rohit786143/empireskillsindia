@@ -23,6 +23,7 @@ $deleted = [
     'studentFeeSubmissions'     => 0,
     'franchiseRoyaltyRequests'  => 0,
     'studentsAndAdmissions'     => 0,
+    'issuedCertificates'        => 0,
 ];
 
 try {
@@ -43,8 +44,14 @@ try {
     $deleted['studentsAndAdmissions'] = $stmt3->rowCount();
 } catch (PDOException $e) {}
 
+try {
+    $stmt4 = $pdo->prepare('DELETE FROM certificates');
+    $stmt4->execute();
+    $deleted['issuedCertificates'] = $stmt4->rowCount();
+} catch (PDOException $e) {}
+
 json_response([
     'success' => true,
     'deleted' => $deleted,
-    'message' => 'All enrolled students, admission applications, and franchise/admin payment entries have been permanently deleted.',
+    'message' => 'All enrolled students, admission applications, issued certificates, and franchise/admin payment entries have been permanently deleted.',
 ]);

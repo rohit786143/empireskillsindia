@@ -625,10 +625,10 @@ function AdminSettingsContent() {
         <div>
           <h2 className="text-base font-extrabold text-red-800 flex items-center gap-2">
             <Trash2 className="w-5 h-5 text-red-600" />
-            Reset All Enrolled Students &amp; Payment Entries
+            Reset All Students, Payments &amp; Issued Certificates
           </h2>
           <p className="text-xs text-red-700 mt-1 leading-relaxed">
-            Permanently deletes <strong>all enrolled students, admission applications, student fee receipts, and franchise/admin payment entries</strong> so you can start completely fresh. Your Study Centers (Franchises), Courses, Notices, Gallery, Team, Reviews &amp; Settings will NOT be affected.
+            Permanently deletes <strong>all enrolled students, admission applications, issued certificates, student fee receipts, and franchise/admin payment entries</strong> so you can start completely fresh. Your Study Centers (Franchises), Courses, Notices, Gallery, Team, Reviews &amp; Settings will NOT be affected.
           </p>
         </div>
 
@@ -663,7 +663,7 @@ function AdminSettingsContent() {
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-sm disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
-            {resetBusy ? "Deleting..." : "Delete All Students & Payments"}
+            {resetBusy ? "Deleting..." : "Delete All Students, Payments & Certificates"}
           </button>
         </div>
       </form>
