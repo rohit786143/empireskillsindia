@@ -2,8 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Printer, ExternalLink, User, Award, FileSpreadsheet, Layers } from "lucide-react";
+import { Printer, ExternalLink, User, Award, FileSpreadsheet, Layers, Download } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import {
+  fillPdfTemplateBytes,
+  generateQrPngDataUrl,
+  mergePdfBytesList,
+  triggerPdfDownload,
+  type CoursePdfTemplateData,
+} from "@/lib/pdfTemplateFiller";
 
 export interface CertificateSubjectRow {
   subject: string;
@@ -257,7 +264,7 @@ function OfficialFooterBlock({
           Date of Issue : <span className="font-bold">{formatDDMMYYYY(issueDate)}</span>
         </div>
 
-        <div className="mx-auto p-1 bg-white border border-slate-300">
+        <div data-esi-cert-qr="1" className="mx-auto p-1 bg-white border border-slate-300">
           <QRCodeSVG value={verifyUrl} size={74} level="M" />
         </div>
 
@@ -335,6 +342,8 @@ export function PrintableCertificate({
   const [directorStampUrl, setDirectorStampUrl] = useState<string>("/cert-assets/official-stamp.png");
   const [directorSignUrl, setDirectorSignUrl] = useState<string>("/cert-assets/director-sign.png?v=2");
   const [controllerSignUrl, setControllerSignUrl] = useState<string>("/cert-assets/controller-sign.png?v=2");
+  const [coursePdfTpl, setCoursePdfTpl] = useState<CoursePdfTemplateData | null>(null);
+  const [pdfBusy, setPdfBusy] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch(`/site-settings.php?_t=${Date.now()}`)
@@ -348,6 +357,23 @@ export function PrintableCertificate({
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const qs = new URLSearchParams();
+    if (certificate.courseCode) qs.set("courseCode", certificate.courseCode);
+    if (certificate.courseName) qs.set("courseName", certificate.courseName);
+    if (!qs.toString()) return;
+    apiFetch(`/course-templates.php?${qs.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.template && (d.template.hasDiplomaPdf || d.template.hasMarksheetPdf)) {
+          setCoursePdfTpl(d.template);
+        } else {
+          setCoursePdfTpl(null);
+        }
+      })
+      .catch(() => {});
+  }, [certificate.courseCode, certificate.courseName]);
 
   const siteBase =
     typeof window !== "undefined"
@@ -395,8 +421,132 @@ export function PrintableCertificate({
     }, 120);
   }
 
+  async function handleDownloadCustomPdf(which: "diploma" | "marksheet" | "both") {
+    if (!coursePdfTpl) return;
+    setPdfBusy(which);
+    try {
+      const qrPng = await generateQrPngDataUrl(verifyUrl);
+      const fillPayload = {
+        certificateNumber: certificate.certificateNumber,
+        enrollmentNumber: certificate.enrollmentNumber,
+        studentName: certificate.studentName,
+        fatherName: certificate.fatherName,
+        dob: certificate.dob,
+        courseName: certificate.courseName,
+        duration: certificate.duration,
+        session: sessionLabel,
+        studyCentre,
+        issueDate: certificate.issueDate,
+        completionDate: certificate.completionDate,
+        grade: certificate.grade,
+        percentage: Number(pct),
+        marksObtained: totalSecured,
+        totalMarks: totalMax,
+        subjects,
+        photoUrl: certificate.photoUrl || null,
+        qrPngDataUrl: qrPng,
+        directorStampUrl,
+        directorSignUrl,
+        controllerSignUrl,
+      };
+      const safeEnr = (certificate.enrollmentNumber || certificate.certificateNumber || "student").replace(/[^A-Z0-9_-]/gi, "_");
+      if (which === "diploma" && coursePdfTpl.diplomaPdfUrl) {
+        const bytes = await fillPdfTemplateBytes(
+          coursePdfTpl.diplomaPdfUrl,
+          coursePdfTpl.diplomaFields || [],
+          fillPayload
+        );
+        triggerPdfDownload(bytes, `${safeEnr}_Diploma.pdf`, true);
+      } else if (which === "marksheet" && coursePdfTpl.marksheetPdfUrl) {
+        const bytes = await fillPdfTemplateBytes(
+          coursePdfTpl.marksheetPdfUrl,
+          coursePdfTpl.marksheetFields || [],
+          fillPayload
+        );
+        triggerPdfDownload(bytes, `${safeEnr}_Marksheet.pdf`, true);
+      } else if (which === "both") {
+        const list: Uint8Array[] = [];
+        if (coursePdfTpl.diplomaPdfUrl) {
+          list.push(
+            await fillPdfTemplateBytes(
+              coursePdfTpl.diplomaPdfUrl,
+              coursePdfTpl.diplomaFields || [],
+              fillPayload
+            )
+          );
+        }
+        if (coursePdfTpl.marksheetPdfUrl) {
+          list.push(
+            await fillPdfTemplateBytes(
+              coursePdfTpl.marksheetPdfUrl,
+              coursePdfTpl.marksheetFields || [],
+              fillPayload
+            )
+          );
+        }
+        if (list.length > 0) {
+          const merged = list.length > 1 ? await mergePdfBytesList(list) : list[0];
+          triggerPdfDownload(merged, `${safeEnr}_Diploma_and_Marksheet.pdf`, true);
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to generate custom PDF.");
+    } finally {
+      setPdfBusy(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
+      {showActions && coursePdfTpl && (coursePdfTpl.hasDiplomaPdf || coursePdfTpl.hasMarksheetPdf) && (
+        <div className="no-print bg-emerald-50 border-2 border-emerald-300 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-sm">
+          <div>
+            <p className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider">
+              Custom Course PDF Template Active (Auto-Filled with Student Details &amp; Marks)
+            </p>
+            <p className="text-xs text-emerald-800 mt-0.5">
+              Is course ka uploaded PDF format automatically student details, photo, QR, stamp,
+              signatures aur entered marks ke saath fill ho chuka hai.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {coursePdfTpl.hasDiplomaPdf && (
+              <button
+                type="button"
+                disabled={pdfBusy !== null}
+                onClick={() => handleDownloadCustomPdf("diploma")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B3D62] hover:bg-[#135589] text-white text-xs font-bold shadow disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {pdfBusy === "diploma" ? "Filling..." : "Open Filled Diploma PDF"}
+              </button>
+            )}
+            {coursePdfTpl.hasMarksheetPdf && (
+              <button
+                type="button"
+                disabled={pdfBusy !== null}
+                onClick={() => handleDownloadCustomPdf("marksheet")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {pdfBusy === "marksheet" ? "Filling..." : "Open Filled Marksheet PDF"}
+              </button>
+            )}
+            {coursePdfTpl.hasDiplomaPdf && coursePdfTpl.hasMarksheetPdf && (
+              <button
+                type="button"
+                disabled={pdfBusy !== null}
+                onClick={() => handleDownloadCustomPdf("both")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F07228] hover:bg-[#D65B14] text-white text-xs font-bold shadow disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {pdfBusy === "both" ? "Merging..." : "Download Combined PDF"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {showActions && (
         <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
           <div>

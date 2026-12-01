@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus, Edit3, Trash2, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Plus, Edit3, Trash2, X, FileText } from "lucide-react";
+import { CoursePdfTemplateMapper } from "./CoursePdfTemplateMapper";
 import {
   COURSE_CATEGORIES,
   COURSE_DURATIONS,
@@ -85,6 +86,19 @@ export function AdminCoursesClient({
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
+  const [pdfMapperCourse, setPdfMapperCourse] = useState<CourseItem | null>(null);
+  const [tplSummary, setTplSummary] = useState<
+    Record<string, { hasDiplomaPdf: boolean; hasMarksheetPdf: boolean }>
+  >({});
+
+  useEffect(() => {
+    apiFetch("/course-templates.php?summary=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.summary) setTplSummary(d.summary);
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSyncOfficialCourses() {
     if (
@@ -412,6 +426,16 @@ export function AdminCoursesClient({
                             {c.marksheetSubjects.length} Subjects
                           </span>
                         )}
+                        {tplSummary[c.id]?.hasDiplomaPdf && (
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 font-sans font-bold">
+                            Diploma PDF ✓
+                          </span>
+                        )}
+                        {tplSummary[c.id]?.hasMarksheetPdf && (
+                          <span className="px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-purple-800 font-sans font-bold">
+                            Marksheet PDF ✓
+                          </span>
+                        )}
                       </div>
                     )}
                   </td>
@@ -440,6 +464,14 @@ export function AdminCoursesClient({
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPdfMapperCourse(c)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold"
+                        title="Upload & Map Custom Diploma / Marksheet PDF Format"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> PDF Format
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(c)}
@@ -996,6 +1028,22 @@ export function AdminCoursesClient({
             </form>
           </div>
         </div>
+      )}
+
+      {pdfMapperCourse && (
+        <CoursePdfTemplateMapper
+          courseId={pdfMapperCourse.id}
+          courseTitle={pdfMapperCourse.title}
+          courseCode={pdfMapperCourse.code}
+          courseSubjects={pdfMapperCourse.marksheetSubjects || []}
+          onClose={() => setPdfMapperCourse(null)}
+          onUpdated={(sum) =>
+            setTplSummary((prev) => ({
+              ...prev,
+              [pdfMapperCourse.id]: sum,
+            }))
+          }
+        />
       )}
     </div>
   );
