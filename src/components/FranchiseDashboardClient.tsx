@@ -174,6 +174,7 @@ export function FranchiseDashboardClient() {
     buttonCls: string;
   } | null>(null);
   const [remarks, setRemarks] = useState("");
+  const [forwardAmount, setForwardAmount] = useState("500");
   const [forwardProofUrl, setForwardProofUrl] = useState("");
   const [forwardUtr, setForwardUtr] = useState("");
   const [adminPayInfo, setAdminPayInfo] = useState<{
@@ -625,7 +626,8 @@ export function FranchiseDashboardClient() {
     remarkText = "",
     proofUrl = "",
     utrText = "",
-    initFee?: { amount: number; mode: string; receipt: string }
+    initFee?: { amount: number; mode: string; receipt: string },
+    forwardAmt?: number
   ) {
     setBusyId(appId);
     try {
@@ -637,6 +639,9 @@ export function FranchiseDashboardClient() {
           remarks: remarkText.trim(),
           ...(proofUrl ? { forwardPaymentProofUrl: proofUrl } : {}),
           ...(utrText.trim() ? { forwardPaymentUtr: utrText.trim() } : {}),
+          ...(typeof forwardAmt === "number" && forwardAmt > 0
+            ? { forwardPaymentAmount: forwardAmt }
+            : {}),
           ...(initFee && initFee.amount > 0
             ? {
                 initialFeeReceived: initFee.amount,
@@ -1173,8 +1178,15 @@ export function FranchiseDashboardClient() {
                                       disabled={isBusy}
                                       onClick={() => {
                                         setRemarks(app.franchiseRemarks || "");
+                                        setForwardAmount(
+                                          String(
+                                            app.franchisePaidToMain && app.franchisePaidToMain > 0
+                                              ? app.franchisePaidToMain
+                                              : 500
+                                          )
+                                        );
                                         setForwardProofUrl("");
-                                        setForwardUtr("");
+                                        setForwardUtr(app.franchiseForwardUtr || "");
                                         setActionModal({
                                           app,
                                           action: "FORWARD_TO_MAIN",
@@ -1216,8 +1228,15 @@ export function FranchiseDashboardClient() {
                                       disabled={isBusy}
                                       onClick={() => {
                                         setRemarks(app.franchiseRemarks || "");
+                                        setForwardAmount(
+                                          String(
+                                            app.franchisePaidToMain && app.franchisePaidToMain > 0
+                                              ? app.franchisePaidToMain
+                                              : 500
+                                          )
+                                        );
                                         setForwardProofUrl("");
-                                        setForwardUtr("");
+                                        setForwardUtr(app.franchiseForwardUtr || "");
                                         setActionModal({
                                           app,
                                           action: "FORWARD_TO_MAIN",
@@ -2339,20 +2358,24 @@ export function FranchiseDashboardClient() {
               })()}
 
               {(actionModal.action === "FORWARD_TO_MAIN" ||
-                actionModal.action === "APPROVE_AND_FORWARD") && (
+                actionModal.action === "APPROVE_AND_FORWARD") && (() => {
+                  const totalShareDue = actionModal.app.franchiseTotalDue || 500;
+                  const payingNow = Math.max(0, Number(forwardAmount || 0));
+                  const remAfterPay = Math.max(0, totalShareDue - payingNow);
+                  return (
                   <div className="bg-[#EFF6FF] border border-[#0B3D62]/25 rounded-xl p-3.5 space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-extrabold text-[#0B3D62] uppercase tracking-wide">
-                        Pay ₹500 Forward Share to Main Admin *
+                        Pay Forward Share to Main Admin *
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#F07228] text-white font-extrabold text-[11px]">
-                        Pay Now: ₹500
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F07228] text-white font-extrabold text-[11px]">
+                        Paying Now: {formatINR(payingNow)}
                       </span>
                     </div>
                     <div className="bg-white border border-slate-200 rounded-lg p-2.5 text-[11px] space-y-1">
                       <div className="flex justify-between">
-                        <span className="text-slate-500">1. Initial Share (Pay Now on Forward):</span>
-                        <strong className="text-[#D65B14]">₹500</strong>
+                        <span className="text-slate-500">1. Standard Registration Share:</span>
+                        <strong className="text-slate-700">₹500</strong>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">
@@ -2362,8 +2385,37 @@ export function FranchiseDashboardClient() {
                       </div>
                       <div className="flex justify-between pt-1 border-t border-slate-200 font-bold text-[#0B3D62]">
                         <span>Total Franchise Share (Ledger):</span>
-                        <span>{formatINR(actionModal.app.franchiseTotalDue || 500)}</span>
+                        <span>{formatINR(totalShareDue)}</span>
                       </div>
+                      <div className="flex justify-between pt-1 border-t border-dashed border-slate-200 text-[11px]">
+                        <span className="text-slate-600">
+                          Balance Left After Paying {formatINR(payingNow)}:
+                        </span>
+                        {remAfterPay === 0 && payingNow > 0 ? (
+                          <strong className="text-emerald-700">✓ Complete Payment</strong>
+                        ) : (
+                          <strong className="text-red-600">{formatINR(remAfterPay)}</strong>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Manual Payment Amount Input (Franchise can pay less or more as received) */}
+                    <div>
+                      <label className="block font-bold text-[#0B3D62] mb-1">
+                        Enter Payment Amount Paying Now (₹) (Mandatory) *
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        required
+                        value={forwardAmount}
+                        onChange={(e) => setForwardAmount(e.target.value)}
+                        placeholder="e.g., 500 or any amount you are paying now"
+                        className="w-full px-3 py-2 text-sm font-extrabold text-emerald-800 border-2 border-[#0B3D62]/30 focus:border-[#F07228] rounded-lg bg-white focus:outline-none"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        Aap ₹500 se kam ya zyada koi bhi amount enter kar sakte hain — wahi exact amount aapke Admin Ledger mein credit hoga.
+                      </p>
                     </div>
 
                     {/* Main Admin QR / Bank Details */}
@@ -2405,16 +2457,16 @@ export function FranchiseDashboardClient() {
                         </div>
                       )}
 
-                    {/* Mandatory ₹500 Forward Payment Screenshot */}
+                    {/* Mandatory Forward Payment Screenshot */}
                     <div>
                       <label className="block font-bold text-[#D65B14] mb-1">
-                        Upload ₹500 Payment Screenshot to Main Admin (Mandatory) *
+                        Upload {formatINR(payingNow)} Payment Screenshot to Main Admin (Mandatory) *
                       </label>
                       <label className="flex items-center justify-center gap-2 border-2 border-dashed border-[#0B3D62]/40 hover:border-[#F07228] rounded-lg p-2.5 cursor-pointer bg-white font-semibold text-[#0B3D62]">
                         <Upload className="w-4 h-4" />
                         {forwardProofUrl || actionModal.app.franchiseForwardProofUrl
-                          ? "Change ₹500 Payment Screenshot"
-                          : "Upload ₹500 Payment Screenshot *"}
+                          ? "Change Payment Screenshot"
+                          : `Upload ${formatINR(payingNow)} Payment Screenshot *`}
                         <input
                           type="file"
                           accept="image/*"
@@ -2462,7 +2514,8 @@ export function FranchiseDashboardClient() {
                       />
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -2472,7 +2525,7 @@ export function FranchiseDashboardClient() {
                   rows={2}
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="e.g. Original documents verified at center, ₹500 paid..."
+                  placeholder="e.g. Original documents verified at center, payment sent..."
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B3D62]/20 focus:border-[#0B3D62]"
                 />
               </div>
@@ -2490,7 +2543,8 @@ export function FranchiseDashboardClient() {
                     busyId === actionModal.app.id ||
                     ((actionModal.action === "FORWARD_TO_MAIN" ||
                       actionModal.action === "APPROVE_AND_FORWARD") &&
-                      ((!forwardProofUrl && !actionModal.app.franchiseForwardProofUrl) ||
+                      (Number(forwardAmount || 0) <= 0 ||
+                        (!forwardProofUrl && !actionModal.app.franchiseForwardProofUrl) ||
                         (!forwardUtr.trim() && !actionModal.app.franchiseForwardUtr)))
                   }
                   onClick={() =>
@@ -2506,6 +2560,10 @@ export function FranchiseDashboardClient() {
                             mode: initialFeeMode,
                             receipt: initialFeeReceipt.trim(),
                           }
+                        : undefined,
+                      actionModal.action === "FORWARD_TO_MAIN" ||
+                        actionModal.action === "APPROVE_AND_FORWARD"
+                        ? Math.max(0, Number(forwardAmount || 0))
                         : undefined
                     )
                   }
@@ -2938,7 +2996,9 @@ export function FranchiseDashboardClient() {
                           {txns.map((t, idx) => {
                             const proofUrl =
                               t.proofUrl ||
-                              (idx === 0 && (t.feeType || "").includes("500")
+                              (idx === 0 &&
+                              ((t.feeType || "").toLowerCase().includes("forward") ||
+                                (t.feeType || "").includes("500"))
                                 ? ledgerApp.franchiseForwardProofUrl
                                 : null);
                             return (

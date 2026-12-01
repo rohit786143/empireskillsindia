@@ -410,10 +410,18 @@ if ($method === 'PATCH' || $method === 'PUT') {
             ? (string)$body['forwardPaymentProofUrl']
             : (string)($existing['franchise_forward_proof_url'] ?? '');
         $forwardUtr = trim((string)($body['forwardPaymentUtr'] ?? ''));
+        $forwardAmount = isset($body['forwardPaymentAmount'])
+            ? (int)$body['forwardPaymentAmount']
+            : 500;
 
+        if ($forwardAmount <= 0) {
+            json_response([
+                'error' => 'Please enter a valid payment amount (greater than ₹0) before forwarding.',
+            ], 400);
+        }
         if ($forwardProof === '') {
             json_response([
-                'error' => 'Please pay ₹500 Registration Share to Main Admin and upload the payment screenshot before forwarding.',
+                'error' => 'Please pay your forward share to Main Admin and upload the payment screenshot before forwarding.',
             ], 400);
         }
         if ($forwardUtr === '' && empty($existing['franchise_forward_utr'])) {
@@ -435,42 +443,46 @@ if ($method === 'PATCH' || $method === 'PUT') {
             $params[] = $forwardUtr;
         }
 
-        // Auto-record the initial ₹500 Forward Registration Share in Franchise Ledger (only once)
+        // Record or update the Initial Forward Payment in Franchise Ledger with the manual amount entered
         $existingFrPayments = [];
         if (!empty($existing['franchise_payments_json'])) {
             $dec = json_decode($existing['franchise_payments_json'], true);
             if (is_array($dec)) $existingFrPayments = $dec;
         }
-        $hasInitial500 = false;
-        foreach ($existingFrPayments as $ep) {
-            if (($ep['feeType'] ?? '') === 'Initial Forward Fee (₹500)') {
-                $hasInitial500 = true;
+        $initialIdx = -1;
+        foreach ($existingFrPayments as $idx => $ep) {
+            $ft = (string)($ep['feeType'] ?? '');
+            if ($ft === 'Initial Forward Fee (₹500)' || stripos($ft, 'Initial Forward') !== false) {
+                $initialIdx = $idx;
                 break;
             }
         }
-        if (!$hasInitial500) {
-            $existingFrPayments[] = [
-                'id'            => generate_cuid(),
-                'applicationId' => $id,
-                'studentName'   => $existing['full_name'] ?? '',
-                'amount'        => 500,
-                'feeType'       => 'Initial Forward Fee (₹500)',
-                'mode'          => 'UPI / Bank',
-                'receiptNo'     => $forwardUtr,
-                'date'          => date('Y-m-d'),
-                'recordedAt'    => date('Y-m-d H:i:s'),
-                'remarks'       => $remarks !== '' ? $remarks : 'Paid ₹500 to Main Admin on application forward',
-                'proofUrl'      => $forwardProof,
-            ];
-            $totalFrPaid = 0;
-            foreach ($existingFrPayments as $ep) {
-                $totalFrPaid += (int)($ep['amount'] ?? 0);
-            }
-            $fields[] = '`franchise_paid_to_main` = ?';
-            $params[] = $totalFrPaid;
-            $fields[] = '`franchise_payments_json` = ?';
-            $params[] = json_encode($existingFrPayments, JSON_UNESCAPED_UNICODE);
+        $forwardEntry = [
+            'id'            => $initialIdx >= 0 ? ($existingFrPayments[$initialIdx]['id'] ?? generate_cuid()) : generate_cuid(),
+            'applicationId' => $id,
+            'studentName'   => $existing['full_name'] ?? '',
+            'amount'        => $forwardAmount,
+            'feeType'       => 'Initial Forward Payment',
+            'mode'          => 'UPI / Bank',
+            'receiptNo'     => $forwardUtr !== '' ? $forwardUtr : (string)($existing['franchise_forward_utr'] ?? ''),
+            'date'          => date('Y-m-d'),
+            'recordedAt'    => date('Y-m-d H:i:s'),
+            'remarks'       => $remarks !== '' ? $remarks : ('Paid ₹' . number_format($forwardAmount) . ' to Main Admin on application forward'),
+            'proofUrl'      => $forwardProof,
+        ];
+        if ($initialIdx >= 0) {
+            $existingFrPayments[$initialIdx] = $forwardEntry;
+        } else {
+            $existingFrPayments[] = $forwardEntry;
         }
+        $totalFrPaid = 0;
+        foreach ($existingFrPayments as $ep) {
+            $totalFrPaid += (int)($ep['amount'] ?? 0);
+        }
+        $fields[] = '`franchise_paid_to_main` = ?';
+        $params[] = $totalFrPaid;
+        $fields[] = '`franchise_payments_json` = ?';
+        $params[] = json_encode($existingFrPayments, JSON_UNESCAPED_UNICODE);
 
         // Also ensure this specific student's own initial registration fee is credited ONLY to this student's ledger if still empty
         $initStudentAmt = max(0, (int)($existing['registration_fee_paid'] ?? 0));

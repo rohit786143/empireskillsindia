@@ -35,6 +35,10 @@ interface FranchiseAppRow extends AdmissionFormRecord {
   totalFee?: number;
   courseTotalFee?: number;
   feePaid?: number;
+  franchiseTotalDue?: number;
+  franchisePaidToMain?: number;
+  franchiseForwardProofUrl?: string | null;
+  franchiseForwardUtr?: string | null;
 }
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
@@ -353,13 +357,16 @@ export function AdminFranchiseAdmissionsClient({
                           <Printer className="w-3.5 h-3.5" /> Form
                         </button>
 
-                        {app.paymentScreenshotUrl && (
+                        {(app.franchiseForwardProofUrl || app.paymentScreenshotUrl) && (
                           <button
                             type="button"
                             onClick={() => setProofApp(app)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold"
                           >
-                            <Receipt className="w-3.5 h-3.5" /> Payment Proof
+                            <Receipt className="w-3.5 h-3.5" />{" "}
+                            {app.franchiseForwardProofUrl
+                              ? `Forward Proof (${formatINR(app.franchisePaidToMain || 500)})`
+                              : "Payment Proof"}
                           </button>
                         )}
 
@@ -402,7 +409,7 @@ export function AdminFranchiseAdmissionsClient({
       </div>
 
       {/* Payment Proof Modal */}
-      {proofApp && proofApp.paymentScreenshotUrl && (
+      {proofApp && (proofApp.franchiseForwardProofUrl || proofApp.paymentScreenshotUrl) && (
         <div
           className="no-print fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
           onClick={() => setProofApp(null)}
@@ -413,7 +420,9 @@ export function AdminFranchiseAdmissionsClient({
           >
             <div className="bg-[#0B3D62] text-white px-5 py-3.5 flex items-center justify-between">
               <span className="text-sm font-bold">
-                Registration Fee Proof — {proofApp.fullName}
+                {proofApp.franchiseForwardProofUrl
+                  ? `Franchise Forward Payment Proof — ${proofApp.fullName}`
+                  : `Registration Fee Proof — ${proofApp.fullName}`}
               </span>
               <button type="button" onClick={() => setProofApp(null)}>
                 <X className="w-4 h-4" />
@@ -422,19 +431,28 @@ export function AdminFranchiseAdmissionsClient({
             <div className="p-5 space-y-3">
               <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs flex flex-wrap justify-between gap-2">
                 <span>
-                  <strong>Reg. Fee Paid:</strong> ₹{proofApp.registrationFeePaid || 500}
+                  <strong>
+                    {proofApp.franchiseForwardProofUrl ? "Amount Paid by Franchise:" : "Reg. Fee Paid:"}
+                  </strong>{" "}
+                  {formatINR(
+                    proofApp.franchiseForwardProofUrl
+                      ? proofApp.franchisePaidToMain || 500
+                      : proofApp.registrationFeePaid || 500
+                  )}
                 </span>
-                {proofApp.paymentUtr && (
+                {(proofApp.franchiseForwardUtr || proofApp.paymentUtr) && (
                   <span>
                     <strong>UTR / Ref:</strong>{" "}
-                    <span className="font-mono">{proofApp.paymentUtr}</span>
+                    <span className="font-mono">
+                      {proofApp.franchiseForwardUtr || proofApp.paymentUtr}
+                    </span>
                   </span>
                 )}
               </div>
               <div className="border border-slate-200 rounded-lg bg-slate-50 p-2 flex justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={proofApp.paymentScreenshotUrl}
+                  src={proofApp.franchiseForwardProofUrl || proofApp.paymentScreenshotUrl || ""}
                   alt="Payment Screenshot"
                   className="max-h-[65vh] w-auto object-contain rounded"
                 />
@@ -471,6 +489,15 @@ export function AdminFranchiseAdmissionsClient({
                 <div className="text-[#D65B14] font-semibold">
                   From Center: [{decisionModal.app.franchiseCode}] {decisionModal.app.franchiseName}
                 </div>
+                {typeof decisionModal.app.franchisePaidToMain === "number" &&
+                  decisionModal.app.franchisePaidToMain > 0 && (
+                    <div className="pt-1 mt-1 border-t border-slate-200 text-emerald-800 font-bold">
+                      Franchise Forward Payment: {formatINR(decisionModal.app.franchisePaidToMain)}
+                      {decisionModal.app.franchiseForwardUtr
+                        ? ` (UTR: ${decisionModal.app.franchiseForwardUtr})`
+                        : ""}
+                    </div>
+                  )}
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">

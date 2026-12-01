@@ -453,12 +453,28 @@ if ($method === 'PATCH' || $method === 'PUT') {
             !empty($updRow['franchise_paid_to_main']) &&
             (int)$updRow['franchise_paid_to_main'] > 0
         ) {
+            $fwdAmt = (int)$updRow['franchise_paid_to_main'];
+            $fwdType = 'Initial Forward Payment';
+            $fwdUtr = (string)($updRow['franchise_forward_utr'] ?? '');
+            $fwdDate = date('Y-m-d');
+            if (!empty($updRow['franchise_payments_json'])) {
+                $decFr = json_decode($updRow['franchise_payments_json'], true);
+                if (is_array($decFr) && count($decFr) > 0) {
+                    $firstTxn = $decFr[0];
+                    if ((int)($firstTxn['amount'] ?? 0) > 0) {
+                        $fwdAmt = (int)$firstTxn['amount'];
+                    }
+                    if (!empty($firstTxn['feeType'])) $fwdType = (string)$firstTxn['feeType'];
+                    if (!empty($firstTxn['receiptNo'])) $fwdUtr = (string)$firstTxn['receiptNo'];
+                    if (!empty($firstTxn['date'])) $fwdDate = (string)$firstTxn['date'];
+                }
+            }
             send_franchise_royalty_receipt($pdo, $updRow, [
-                'amount'    => 500,
-                'feeType'   => 'Initial Forward Fee (₹500)',
+                'amount'    => $fwdAmt,
+                'feeType'   => $fwdType,
                 'mode'      => 'UPI / Bank',
-                'receiptNo' => (string)($updRow['franchise_forward_utr'] ?? ''),
-                'date'      => date('Y-m-d'),
+                'receiptNo' => $fwdUtr,
+                'date'      => $fwdDate,
             ]);
         }
     }
