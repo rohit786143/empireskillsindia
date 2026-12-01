@@ -130,6 +130,7 @@ export function AdminFeesClient({
   const { centers, selectedCenterId, setSelectedCenterId } = useAdminCenter();
   const [activeTab, setActiveTab] = useState<"students" | "ledger">("students");
   const [feeFilter, setFeeFilter] = useState<"ALL" | "PENDING" | "CLEARED">("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
 
   // Collect Fee Modal State
@@ -143,10 +144,21 @@ export function AdminFeesClient({
   const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const centerStudents = useMemo(() => {
+  const centerOnlyStudents = useMemo(() => {
     if (!selectedCenterId || selectedCenterId === "ALL") return students;
     return students.filter((s) => s.franchiseId === selectedCenterId);
   }, [students, selectedCenterId]);
+
+  const uniqueCourseNames = useMemo(
+    () =>
+      Array.from(new Set(centerOnlyStudents.map((s) => s.courseName).filter(Boolean))).sort(),
+    [centerOnlyStudents]
+  );
+
+  const centerStudents = useMemo(() => {
+    if (!courseFilter || courseFilter === "ALL") return centerOnlyStudents;
+    return centerOnlyStudents.filter((s) => s.courseName === courseFilter);
+  }, [centerOnlyStudents, courseFilter]);
 
   const summary = useMemo(() => {
     let totalExpected = 0;
@@ -409,6 +421,19 @@ export function AdminFeesClient({
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
+          >
+            <option value="ALL">All Courses ({uniqueCourseNames.length})</option>
+            {uniqueCourseNames.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
               </option>
             ))}
           </select>

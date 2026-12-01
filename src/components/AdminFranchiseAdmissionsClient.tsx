@@ -75,6 +75,7 @@ export function AdminFranchiseAdmissionsClient({
   const [filterTab, setFilterTab] = useState<string>("FORWARDED_TO_MAIN");
   const centerFilter = selectedCenterId;
   const setCenterFilter = setSelectedCenterId;
+  const [courseFilter, setCourseFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [printApp, setPrintApp] = useState<FranchiseAppRow | null>(null);
@@ -98,10 +99,24 @@ export function AdminFranchiseAdmissionsClient({
     return Array.from(map.entries());
   }, [applications]);
 
+  const uniqueCourses = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          applications
+            .filter((a) => centerFilter === "ALL" || a.franchiseId === centerFilter)
+            .map((a) => a.courseName)
+            .filter(Boolean)
+        )
+      ).sort(),
+    [applications, centerFilter]
+  );
+
   const filtered = useMemo(() => {
     return applications.filter((a) => {
       if (filterTab !== "ALL" && a.franchiseStatus !== filterTab) return false;
       if (centerFilter !== "ALL" && a.franchiseId !== centerFilter) return false;
+      if (courseFilter !== "ALL" && a.courseName !== courseFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${a.fullName} ${a.applicationRef} ${a.enrollmentNumber || ""} ${a.franchiseName || ""} ${a.franchiseCode || ""} ${a.courseName}`.toLowerCase();
@@ -109,7 +124,7 @@ export function AdminFranchiseAdmissionsClient({
       }
       return true;
     });
-  }, [applications, filterTab, centerFilter, search]);
+  }, [applications, filterTab, centerFilter, courseFilter, search]);
 
   async function submitMainDecision() {
     if (!decisionModal) return;
@@ -198,6 +213,19 @@ export function AdminFranchiseAdmissionsClient({
             {uniqueCenters.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62]"
+          >
+            <option value="ALL">All Courses ({uniqueCourses.length})</option>
+            {uniqueCourses.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
               </option>
             ))}
           </select>

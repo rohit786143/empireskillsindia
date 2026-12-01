@@ -103,6 +103,7 @@ if ($method === 'POST') {
     $applicationRef = generate_application_ref($pdo);
     $admin = get_optional_admin();
     $isDirectApproved = ($admin !== null && !empty($body['autoApprove']));
+    $isOfflineManual = ($admin !== null && !empty($body['offlineSubmission']));
     $enrollmentNumber = null;
     $serialNumber = null;
     $sessionVal = trim((string)($body['session'] ?? 'Jan 2027'));
@@ -114,7 +115,7 @@ if ($method === 'POST') {
         ], 400);
     }
 
-    if ($isDirectApproved) {
+    if ($isDirectApproved || $isOfflineManual) {
         $manualEnr = strtoupper(trim((string)($body['enrollmentNumber'] ?? '')));
         $manualSer = strtoupper(trim((string)($body['serialNumber'] ?? '')));
 

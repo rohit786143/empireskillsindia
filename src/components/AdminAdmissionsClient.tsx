@@ -144,6 +144,7 @@ export function AdminAdmissionsClient({
     useState<ApplicationRow[]>(initialApplications);
   const { centers, selectedCenterId, setSelectedCenterId } = useAdminCenter();
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<ApplicationRow | null>(null);
   const [printFormApp, setPrintFormApp] = useState<ApplicationRow | null>(null);
@@ -182,10 +183,19 @@ export function AdminAdmissionsClient({
   const [savingOffline, setSavingOffline] = useState(false);
   const [offlineError, setOfflineError] = useState("");
 
-  const centerFilteredApps =
+  const centerOnlyApps =
     selectedCenterId && selectedCenterId !== "ALL"
       ? applications.filter((a) => a.franchiseId === selectedCenterId)
       : applications;
+
+  const uniqueCourseNames = Array.from(
+    new Set(centerOnlyApps.map((a) => a.courseName).filter(Boolean))
+  ).sort();
+
+  const centerFilteredApps =
+    courseFilter && courseFilter !== "ALL"
+      ? centerOnlyApps.filter((a) => a.courseName === courseFilter)
+      : centerOnlyApps;
 
   const filtered = centerFilteredApps.filter((a) => {
     if (statusFilter !== "ALL" && a.status !== statusFilter) return false;
@@ -434,6 +444,19 @@ export function AdminAdmissionsClient({
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
+          >
+            <option value="ALL">All Courses ({uniqueCourseNames.length})</option>
+            {uniqueCourseNames.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
               </option>
             ))}
           </select>
@@ -1250,7 +1273,7 @@ export function AdminAdmissionsClient({
                     setApplications((prev) => [newApp as unknown as ApplicationRow, ...prev]);
                     setAddModalOpen(false);
                     alert(
-                      `Offline student enrolled successfully!\nEnrollment No.: ${newApp.enrollmentNumber || "—"}`
+                      `Offline student submitted successfully!\nApplication has been sent to the selected Study Center's dashboard for approval & forwarding.\nManual Enrollment No.: ${newApp.enrollmentNumber || "—"}`
                     );
                   }}
                 />

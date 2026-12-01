@@ -38,14 +38,22 @@ export function AdminCertificateRegistryClient({
   const [certificates, setCertificates] = useState<CertRow[]>(initialCertificates);
   const { centers, selectedCenterId, setSelectedCenterId } = useAdminCenter();
   const [search, setSearch] = useState("");
+  const [courseFilter, setCourseFilter] = useState("ALL");
   const [previewCert, setPreviewCert] = useState<CertRow | null>(null);
   const [editingCert, setEditingCert] = useState<CertRow | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  const filtered = certificates.filter((c) => {
-    if (selectedCenterId && selectedCenterId !== "ALL" && c.franchiseId !== selectedCenterId) {
-      return false;
-    }
+  const centerCerts =
+    selectedCenterId && selectedCenterId !== "ALL"
+      ? certificates.filter((c) => c.franchiseId === selectedCenterId)
+      : certificates;
+
+  const uniqueCourses = Array.from(
+    new Set(centerCerts.map((c) => c.courseName).filter(Boolean))
+  ).sort();
+
+  const filtered = centerCerts.filter((c) => {
+    if (courseFilter !== "ALL" && c.courseName !== courseFilter) return false;
     if (!search.trim()) return true;
     const q = search.trim().toLowerCase();
     return `${c.certificateNumber} ${c.enrollmentNumber} ${c.studentName} ${c.courseName} ${c.franchiseName || ""} ${c.franchiseCode || ""}`
@@ -163,6 +171,19 @@ export function AdminCertificateRegistryClient({
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
+          >
+            <option value="ALL">All Courses ({uniqueCourses.length})</option>
+            {uniqueCourses.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
               </option>
             ))}
           </select>

@@ -95,6 +95,7 @@ function FranchiseLedgerContent() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"students" | "requests" | "register">("students");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "SETTLED">("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [busySubId, setBusySubId] = useState<string | null>(null);
   const [viewSubProof, setViewSubProof] = useState<RoyaltySubmissionRow | null>(null);
@@ -192,10 +193,21 @@ function FranchiseLedgerContent() {
     }
   }
 
-  const centerRows = useMemo(() => {
+  const centerOnlyRows = useMemo(() => {
     if (!selectedCenterId || selectedCenterId === "ALL") return rows;
     return rows.filter((r) => r.franchiseId === selectedCenterId);
   }, [rows, selectedCenterId]);
+
+  const uniqueCourseNames = useMemo(
+    () =>
+      Array.from(new Set(centerOnlyRows.map((r) => r.courseName).filter(Boolean))).sort(),
+    [centerOnlyRows]
+  );
+
+  const centerRows = useMemo(() => {
+    if (!courseFilter || courseFilter === "ALL") return centerOnlyRows;
+    return centerOnlyRows.filter((r) => r.courseName === courseFilter);
+  }, [centerOnlyRows, courseFilter]);
 
   const summary = useMemo(() => {
     let totalDue = 0;
@@ -463,6 +475,19 @@ function FranchiseLedgerContent() {
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62]"
+          >
+            <option value="ALL">All Courses ({uniqueCourseNames.length})</option>
+            {uniqueCourseNames.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
               </option>
             ))}
           </select>

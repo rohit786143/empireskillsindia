@@ -323,7 +323,7 @@ export function AdmissionWizard({
           studyMode,
           ...(adminOfflineMode
             ? {
-                autoApprove: true,
+                offlineSubmission: true,
                 enrollmentNumber: manualEnrollmentNumber.trim().toUpperCase(),
                 serialNumber: manualSerialNumber.trim().toUpperCase(),
               }
