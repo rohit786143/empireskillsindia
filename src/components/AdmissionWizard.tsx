@@ -412,12 +412,10 @@ export function AdmissionWizard({
               Admission Form Submitted &amp; Auto-Filled Successfully!
             </h2>
             <p className="text-sm text-emerald-800 mt-0.5">
-              Enrollment / Registration No:{" "}
+              Enrollment No:{" "}
               <strong className="font-mono bg-white px-2 py-0.5 rounded border border-emerald-300">
                 {submittedApp.enrollmentNumber || submittedApp.applicationRef}
               </strong>
-              {" "}• Ref:{" "}
-              <strong className="font-mono">{submittedApp.applicationRef}</strong>
               . Niche aapka complete 3-page official Admission Form + Undertaking auto-fill
               ho chuka hai — isse PDF download / print karke apne paas rakh lein. Admin ke
               panel me bhi ye form save ho gaya hai.

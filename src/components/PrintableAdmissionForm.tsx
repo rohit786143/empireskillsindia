@@ -180,7 +180,7 @@ export function PrintableAdmissionForm({
               Official 3-Page Empire Admission Form Ready (Auto-Filled)
             </p>
             <p className="text-xs text-slate-500">
-              Reg/Ref No:{" "}
+              Enrollment No:{" "}
               <strong className="font-mono text-[#D65B14]">{regNo}</strong> • Includes
               Admission Form, Document Checklist, Photo, Signature &amp; Undertaking
             </p>
