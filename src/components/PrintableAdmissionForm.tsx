@@ -94,10 +94,26 @@ export function PrintableAdmissionForm({
     }
   }
 
-  const dobParts = (record.dob || "").split("-"); // YYYY-MM-DD
-  const dobYear = dobParts[0] || "";
-  const dobMonth = dobParts[1] || "";
-  const dobDay = dobParts[2] || "";
+  const rawDob = (record.dob || "").trim();
+  let dobYear = "";
+  let dobMonth = "";
+  let dobDay = "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDob)) {
+    const [y, m, d] = rawDob.split("-");
+    dobYear = y;
+    dobMonth = m;
+    dobDay = d;
+  } else if (/^\d{2}[/-]\d{2}[/-]\d{4}$/.test(rawDob)) {
+    const [d, m, y] = rawDob.split(/[/-]/);
+    dobDay = d;
+    dobMonth = m;
+    dobYear = y;
+  } else {
+    const dobParts = rawDob.split("-");
+    dobYear = dobParts[0] || "";
+    dobMonth = dobParts[1] || "";
+    dobDay = dobParts[2] || "";
+  }
 
   const permanentFull = [record.address, record.city, record.state, record.pincode]
     .filter(Boolean)

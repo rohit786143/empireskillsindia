@@ -209,6 +209,30 @@ export function AdmissionWizard({
     else setter([...list, value]);
   }
 
+  function formatDobInput(raw: string): string {
+    const digits = raw.replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  }
+
+  function parseDobToIso(val: string): string | null {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(val.trim());
+    if (!m) return null;
+    const dd = Number(m[1]);
+    const mm = Number(m[2]);
+    const yyyy = Number(m[3]);
+    const curYear = new Date().getFullYear();
+    if (yyyy < 1940 || yyyy > curYear || mm < 1 || mm > 12 || dd < 1 || dd > 31) {
+      return null;
+    }
+    const dt = new Date(yyyy, mm - 1, dd);
+    if (dt.getFullYear() !== yyyy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) {
+      return null;
+    }
+    return `${m[3]}-${m[2]}-${m[1]}`;
+  }
+
   function validateStep(currentStep: number): boolean {
     setError("");
     if (currentStep === 1 && !courseId) {
@@ -240,6 +264,10 @@ export function AdmissionWizard({
         !address.trim()
       ) {
         setError("Please fill in all mandatory personal and contact details.");
+        return false;
+      }
+      if (!parseDobToIso(dob)) {
+        setError("Please enter a valid Date of Birth in DD/MM/YYYY format (e.g., 15/08/2002).");
         return false;
       }
       if (!/^\d{10}$/.test(mobile.replace(/\D/g, ""))) {
@@ -331,7 +359,7 @@ export function AdmissionWizard({
           fullName: fullName.toUpperCase(),
           fatherName: fatherName.toUpperCase(),
           motherName: motherName.toUpperCase(),
-          dob,
+          dob: parseDobToIso(dob) || dob,
           gender,
           category,
           aadharNumber,
@@ -687,13 +715,16 @@ export function AdmissionWizard({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Date of Birth *
+                  Date of Birth (DD/MM/YYYY) *
                 </label>
                 <input
-                  type="date"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded"
+                  onChange={(e) => setDob(formatDobInput(e.target.value))}
+                  placeholder="DD/MM/YYYY"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded font-mono"
                 />
               </div>
               <div>
