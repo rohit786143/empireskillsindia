@@ -22,11 +22,31 @@ export function OurPlacementsSection() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    apiFetch(`/placements.php?_t=${Date.now()}`)
+    try {
+      const cached = sessionStorage.getItem("esi_public_placements_cache");
+      if (cached) {
+        const p = JSON.parse(cached) as { items: PlacedStudent[]; ts: number };
+        if (Array.isArray(p?.items) && Date.now() - Number(p.ts || 0) < 5 * 60 * 1000) {
+          setPlacements(p.items);
+          setLoaded(true);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    apiFetch("/placements.php")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.placements && Array.isArray(d.placements)) {
           setPlacements(d.placements);
+          try {
+            sessionStorage.setItem(
+              "esi_public_placements_cache",
+              JSON.stringify({ items: d.placements, ts: Date.now() })
+            );
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {})
@@ -76,6 +96,8 @@ export function OurPlacementsSection() {
                     <img
                       src={p.photoUrl}
                       alt={p.studentName}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full rounded-full object-cover object-top bg-white"
                     />
                   ) : (

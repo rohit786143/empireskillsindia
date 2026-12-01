@@ -17,11 +17,31 @@ export function OurPartnersSection() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    apiFetch(`/partners.php?_t=${Date.now()}`)
+    try {
+      const cached = sessionStorage.getItem("esi_public_partners_cache");
+      if (cached) {
+        const p = JSON.parse(cached) as { items: PartnerLogo[]; ts: number };
+        if (Array.isArray(p?.items) && Date.now() - Number(p.ts || 0) < 5 * 60 * 1000) {
+          setPartners(p.items);
+          setLoaded(true);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    apiFetch("/partners.php")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.partners && Array.isArray(d.partners)) {
           setPartners(d.partners);
+          try {
+            sessionStorage.setItem(
+              "esi_public_partners_cache",
+              JSON.stringify({ items: d.partners, ts: Date.now() })
+            );
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {})
@@ -82,6 +102,8 @@ export function OurPartnersSection() {
                 <img
                   src={p.logoUrl}
                   alt={p.name || "Partner Logo"}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-16 max-w-full object-contain"
                 />
               </div>

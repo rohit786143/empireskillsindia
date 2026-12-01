@@ -102,6 +102,12 @@ function AdminShellInner({ adminName, adminEmail, children }: AdminShellProps) {
   const [savingPw, setSavingPw] = useState(false);
 
   async function handleLogout() {
+    try {
+      sessionStorage.removeItem("esi_admin_session_cache");
+      sessionStorage.removeItem("esi_admin_centers_cache");
+    } catch {
+      // ignore
+    }
     await apiFetch("/auth.php?action=logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();

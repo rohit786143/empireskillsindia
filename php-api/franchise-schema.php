@@ -2,6 +2,13 @@
 // Auto-migrating MySQL schema & helpers for Franchise / Study Center Management
 
 function ensure_franchise_schema(PDO $pdo): void {
+    static $alreadyChecked = false;
+    if ($alreadyChecked) return;
+    $markerFile = __DIR__ . '/.franchise_schema_v6.done';
+    if (is_file($markerFile)) {
+        $alreadyChecked = true;
+        return;
+    }
     try {
         $pdo->exec(
             'CREATE TABLE IF NOT EXISTS `franchises` (
@@ -121,6 +128,9 @@ function ensure_franchise_schema(PDO $pdo): void {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
         );
     } catch (PDOException $e) {}
+
+    $alreadyChecked = true;
+    @file_put_contents($markerFile, date('Y-m-d H:i:s'));
 }
 
 function is_main_center_row(array $r): bool {

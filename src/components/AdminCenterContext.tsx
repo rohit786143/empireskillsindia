@@ -29,9 +29,24 @@ const AdminCenterContext = createContext<AdminCenterContextValue>({
 });
 
 const STORAGE_KEY = "esi_admin_selected_center";
+const CENTERS_CACHE_KEY = "esi_admin_centers_cache";
 
 export function AdminCenterProvider({ children }: { children: React.ReactNode }) {
-  const [centers, setCenters] = useState<AdminCenterItem[]>([]);
+  const [centers, setCenters] = useState<AdminCenterItem[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = sessionStorage.getItem(CENTERS_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { items: AdminCenterItem[]; ts: number };
+        if (Array.isArray(parsed?.items) && Date.now() - Number(parsed.ts || 0) < 3 * 60 * 1000) {
+          return parsed.items;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
   const [selectedCenterId, setSelectedCenterIdState] = useState<string>("ALL");
 
   const loadCenters = () => {
@@ -40,6 +55,14 @@ export function AdminCenterProvider({ children }: { children: React.ReactNode })
       .then((d) => {
         if (Array.isArray(d?.franchises)) {
           setCenters(d.franchises);
+          try {
+            sessionStorage.setItem(
+              CENTERS_CACHE_KEY,
+              JSON.stringify({ items: d.franchises, ts: Date.now() })
+            );
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {});

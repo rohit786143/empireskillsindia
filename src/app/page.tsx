@@ -31,6 +31,26 @@ export default function HomePage() {
   const [certCount, setCertCount] = useState(0);
 
   useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem("esi_public_home_cache");
+      if (cached) {
+        const p = JSON.parse(cached) as {
+          notices?: PublicNotice[];
+          courses?: PublicCourse[];
+          studentCount?: number;
+          certCount?: number;
+          ts?: number;
+        };
+        if (Date.now() - Number(p.ts || 0) < 5 * 60 * 1000) {
+          setNotices(p.notices || []);
+          setCourses(p.courses || []);
+          setStudentCount(Number(p.studentCount || 0));
+          setCertCount(Number(p.certCount || 0));
+        }
+      }
+    } catch {
+      // ignore
+    }
     apiFetch("/public-home.php")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -39,6 +59,14 @@ export default function HomePage() {
         setCourses(data.courses || []);
         setStudentCount(Number(data.studentCount || 0));
         setCertCount(Number(data.certCount || 0));
+        try {
+          sessionStorage.setItem(
+            "esi_public_home_cache",
+            JSON.stringify({ ...data, ts: Date.now() })
+          );
+        } catch {
+          // ignore
+        }
       })
       .catch(() => {});
   }, []);
