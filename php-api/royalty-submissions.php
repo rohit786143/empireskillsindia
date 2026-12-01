@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
+require_once __DIR__ . '/mailer.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -85,7 +86,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                 $dec = json_decode($appRow['franchise_payments_json'], true);
                 if (is_array($dec)) $existingFrPayments = $dec;
             }
-            $existingFrPayments[] = [
+            $newFrTxn = [
                 'id'            => generate_cuid(),
                 'applicationId' => $appRow['id'],
                 'studentName'   => $appRow['full_name'] ?? '',
@@ -98,6 +99,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                 'remarks'       => $adminRemarks !== '' ? $adminRemarks : ($sub['franchise_remarks'] ?: 'Verified & Approved by Main Admin'),
                 'proofUrl'      => $sub['proof_url'],
             ];
+            $existingFrPayments[] = $newFrTxn;
             $totalFrPaid = 0;
             foreach ($existingFrPayments as $ep) {
                 $totalFrPaid += (int)($ep['amount'] ?? 0);
@@ -108,6 +110,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             $aStmt->execute([$appRow['id']]);
             $updRow = $aStmt->fetch();
             $updatedApp = enrich_application($updRow, map_application($updRow));
+            send_franchise_royalty_receipt($pdo, $updRow, $newFrTxn);
         }
 
         $pdo->prepare('UPDATE franchise_royalty_submissions SET status = "APPROVED", admin_remarks = ? WHERE id = ?')

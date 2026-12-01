@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
+require_once __DIR__ . '/mailer.php';
 
 $pdo = get_db();
 ensure_franchise_schema($pdo);
@@ -321,6 +322,9 @@ if ($method === 'PATCH' || $method === 'PUT') {
         $params[] = max(0, (int)$body['totalFee']);
     }
 
+    $recordedStudentTxn = null;
+    $recordedFrTxn = null;
+
     if (!empty($body['payment']) && is_array($body['payment'])) {
         $payAmount = max(0, (int)($body['payment']['amount'] ?? 0));
         $existingPayments = [];
@@ -329,7 +333,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             if (is_array($decoded)) $existingPayments = $decoded;
         }
         if ($payAmount > 0) {
-            $existingPayments[] = [
+            $recordedStudentTxn = [
                 'id'         => generate_cuid(),
                 'amount'     => $payAmount,
                 'feeType'    => trim((string)($body['payment']['feeType'] ?? 'Course Fee')),
@@ -339,6 +343,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                 'recordedAt' => date('Y-m-d H:i:s'),
                 'remarks'    => trim((string)($body['payment']['remarks'] ?? '')),
             ];
+            $existingPayments[] = $recordedStudentTxn;
             $totalPaid = 0;
             foreach ($existingPayments as $p) {
                 $totalPaid += (int)($p['amount'] ?? 0);
@@ -362,7 +367,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             if (is_array($decodedFr)) $existingFrPayments = $decodedFr;
         }
         if ($frPayAmount > 0) {
-            $existingFrPayments[] = [
+            $recordedFrTxn = [
                 'id'         => generate_cuid(),
                 'amount'     => $frPayAmount,
                 'feeType'    => trim((string)($body['franchisePayment']['feeType'] ?? '15% Royalty Settlement')),
@@ -372,6 +377,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                 'recordedAt' => date('Y-m-d H:i:s'),
                 'remarks'    => trim((string)($body['franchisePayment']['remarks'] ?? '')),
             ];
+            $existingFrPayments[] = $recordedFrTxn;
             $totalFrPaid = 0;
             foreach ($existingFrPayments as $fp) {
                 $totalFrPaid += (int)($fp['amount'] ?? 0);
@@ -434,6 +440,28 @@ if ($method === 'PATCH' || $method === 'PUT') {
     );
     $upd->execute([$id]);
     $updRow = $upd->fetch();
+    if ($updRow) {
+        if ($recordedStudentTxn !== null) {
+            send_student_payment_receipt($pdo, $updRow, $recordedStudentTxn);
+        }
+        if ($recordedFrTxn !== null) {
+            send_franchise_royalty_receipt($pdo, $updRow, $recordedFrTxn);
+        } elseif (
+            ($action === 'APPROVE' || $status === 'APPROVED') &&
+            ($existing['status'] ?? '') !== 'APPROVED' &&
+            !empty($existing['franchise_id']) &&
+            !empty($updRow['franchise_paid_to_main']) &&
+            (int)$updRow['franchise_paid_to_main'] > 0
+        ) {
+            send_franchise_royalty_receipt($pdo, $updRow, [
+                'amount'    => 500,
+                'feeType'   => 'Initial Forward Fee (₹500)',
+                'mode'      => 'UPI / Bank',
+                'receiptNo' => (string)($updRow['franchise_forward_utr'] ?? ''),
+                'date'      => date('Y-m-d'),
+            ]);
+        }
+    }
     $mappedUpd = enrich_application($updRow, map_application($updRow));
     $mappedUpd['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
     json_response(['application' => $mappedUpd]);

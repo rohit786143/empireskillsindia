@@ -15,6 +15,7 @@ import {
   QrCode,
   Upload,
   Trash2,
+  Send,
 } from "lucide-react";
 import { AdminGuard } from "@/components/AdminGuard";
 import { apiFetch } from "@/lib/api";
@@ -42,6 +43,83 @@ function AdminSettingsContent() {
   const [resetConfirm, setResetConfirm] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Hostinger SMTP Payment Receipt Email State
+  const [smtpForm, setSmtpForm] = useState({
+    host: "smtp.hostinger.com",
+    port: "465",
+    user: "info@empireskillsindia.com",
+    fromName: "Empire Skills India",
+    password: "",
+    isEnabled: true,
+    hasPassword: false,
+  });
+  const [savingSmtp, setSavingSmtp] = useState(false);
+  const [smtpMsg, setSmtpMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [testEmail, setTestEmail] = useState("");
+  const [sendingTest, setSendingTest] = useState(false);
+
+  async function handleSaveSmtp(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSmtp(true);
+    setSmtpMsg(null);
+    try {
+      const res = await apiFetch("/email-settings.php?action=save", {
+        method: "POST",
+        body: JSON.stringify({
+          host: smtpForm.host,
+          port: Number(smtpForm.port) || 465,
+          user: smtpForm.user,
+          fromName: smtpForm.fromName,
+          password: smtpForm.password,
+          isEnabled: smtpForm.isEnabled,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSmtpMsg({ type: "err", text: data.error || "Failed to save email settings." });
+      } else {
+        setSmtpForm((prev) => ({
+          ...prev,
+          password: "",
+          hasPassword: Boolean(data.smtp?.hasPassword),
+        }));
+        setSmtpMsg({
+          type: "ok",
+          text: "Hostinger SMTP settings saved securely! Now send a test email below to verify.",
+        });
+      }
+    } catch {
+      setSmtpMsg({ type: "err", text: "Network error while saving SMTP settings." });
+    } finally {
+      setSavingSmtp(false);
+    }
+  }
+
+  async function handleSendTestEmail() {
+    if (!testEmail.trim()) {
+      setSmtpMsg({ type: "err", text: "Please enter a recipient email address to send a test mail." });
+      return;
+    }
+    setSendingTest(true);
+    setSmtpMsg(null);
+    try {
+      const res = await apiFetch("/email-settings.php?action=test", {
+        method: "POST",
+        body: JSON.stringify({ testEmail: testEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSmtpMsg({ type: "err", text: data.error || "Failed to send test email." });
+      } else {
+        setSmtpMsg({ type: "ok", text: data.message || `Test email sent to ${testEmail}!` });
+      }
+    } catch {
+      setSmtpMsg({ type: "err", text: "Network error while sending test email." });
+    } finally {
+      setSendingTest(false);
+    }
+  }
 
   async function handleResetAllData(e: React.FormEvent) {
     e.preventDefault();
@@ -82,11 +160,24 @@ function AdminSettingsContent() {
   }
 
   useEffect(() => {
-    apiFetch(`/site-settings.php?_t=${Date.now()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
+    Promise.all([
+      apiFetch(`/site-settings.php?_t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)),
+      apiFetch(`/email-settings.php?_t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([d, eData]) => {
         if (d?.settings) {
           setForm((prev) => ({ ...prev, ...d.settings }));
+        }
+        if (eData?.smtp) {
+          setSmtpForm((prev) => ({
+            ...prev,
+            host: eData.smtp.host || prev.host,
+            port: String(eData.smtp.port || 465),
+            user: eData.smtp.user || prev.user,
+            fromName: eData.smtp.fromName || prev.fromName,
+            isEnabled: Boolean(eData.smtp.isEnabled),
+            hasPassword: Boolean(eData.smtp.hasPassword),
+          }));
         }
       })
       .finally(() => setLoading(false));
@@ -382,6 +473,149 @@ function AdminSettingsContent() {
           </div>
         </form>
       )}
+
+      {/* Automatic Payment Receipt Email (Hostinger SMTP) */}
+      <form
+        onSubmit={handleSaveSmtp}
+        className="bg-white border-2 border-sky-200 rounded-xl p-6 space-y-4 shadow-sm"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 className="text-base font-extrabold text-[#0B3D62] flex items-center gap-2">
+              <Mail className="w-5 h-5 text-[#F07228]" />
+              Automatic Payment Receipt Emails (Hostinger SMTP)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Automatically sends official HTML payment receipts from{" "}
+              <strong>info@empireskillsindia.com</strong> to Main Center students and Franchise
+              partners when payments are approved or recorded.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B3D62] cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={smtpForm.isEnabled}
+              onChange={(e) => setSmtpForm({ ...smtpForm, isEnabled: e.target.checked })}
+              className="w-4 h-4 accent-[#F07228]"
+            />
+            Enable Auto Receipts
+          </label>
+        </div>
+
+        {smtpMsg && (
+          <div
+            className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
+              smtpMsg.type === "ok"
+                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                : "bg-red-50 text-red-700 border border-red-200"
+            }`}
+          >
+            {smtpMsg.type === "ok" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            {smtpMsg.text}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">SMTP Host</label>
+            <input
+              type="text"
+              required
+              value={smtpForm.host}
+              onChange={(e) => setSmtpForm({ ...smtpForm, host: e.target.value })}
+              placeholder="smtp.hostinger.com"
+              className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">SMTP Port (SSL)</label>
+            <input
+              type="number"
+              required
+              value={smtpForm.port}
+              onChange={(e) => setSmtpForm({ ...smtpForm, port: e.target.value })}
+              placeholder="465"
+              className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Sender Email ID</label>
+            <input
+              type="email"
+              required
+              value={smtpForm.user}
+              onChange={(e) => setSmtpForm({ ...smtpForm, user: e.target.value })}
+              placeholder="info@empireskillsindia.com"
+              className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Sender Display Name</label>
+            <input
+              type="text"
+              required
+              value={smtpForm.fromName}
+              onChange={(e) => setSmtpForm({ ...smtpForm, fromName: e.target.value })}
+              placeholder="Empire Skills India"
+              className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>Hostinger Email Password ({smtpForm.user})</span>
+              {smtpForm.hasPassword && (
+                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  ✓ Password Saved Securely
+                </span>
+              )}
+            </label>
+            <input
+              type="password"
+              value={smtpForm.password}
+              onChange={(e) => setSmtpForm({ ...smtpForm, password: e.target.value })}
+              placeholder={
+                smtpForm.hasPassword
+                  ? "Leave blank to keep existing saved password, or enter new password"
+                  : "Enter password for info@empireskillsindia.com"
+              }
+              className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200">
+          <div className="flex items-center gap-2 flex-1">
+            <input
+              type="email"
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+              placeholder="Enter email to send test receipt..."
+              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            />
+            <button
+              type="button"
+              disabled={sendingTest}
+              onClick={handleSendTestEmail}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B3D62] hover:bg-[#135589] text-white text-xs font-bold shrink-0 disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {sendingTest ? "Sending..." : "Send Test Email"}
+            </button>
+          </div>
+          <button
+            type="submit"
+            disabled={savingSmtp}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#F07228] hover:bg-[#D65B14] text-white text-xs sm:text-sm font-bold shadow-sm disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            {savingSmtp ? "Saving..." : "Save Email Settings"}
+          </button>
+        </div>
+      </form>
 
       {/* Danger Zone: Clear All Test Students & Payment Entries */}
       <form

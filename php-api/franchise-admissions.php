@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/franchise-schema.php';
 require_once __DIR__ . '/enrichers.php';
+require_once __DIR__ . '/mailer.php';
 
 $pdo = get_db();
 ensure_franchise_schema($pdo);
@@ -150,7 +151,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                     $dec = json_decode($appRow['fee_payments_json'], true);
                     if (is_array($dec)) $existingPayments = $dec;
                 }
-                $existingPayments[] = [
+                $newSubTxn = [
                     'id'         => generate_cuid(),
                     'amount'     => (int)$sub['amount'],
                     'feeType'    => $sub['fee_head'],
@@ -161,12 +162,25 @@ if ($method === 'PATCH' || $method === 'PUT') {
                     'remarks'    => $subRemarks ?: 'Verified Online Fee Receipt',
                     'proofUrl'   => $sub['receipt_url'] ?: null,
                 ];
+                $existingPayments[] = $newSubTxn;
                 $totalPaid = 0;
                 foreach ($existingPayments as $p) {
                     $totalPaid += (int)($p['amount'] ?? 0);
                 }
                 $pdo->prepare('UPDATE admission_applications SET fee_paid = ?, fee_payments_json = ? WHERE id = ?')
                     ->execute([$totalPaid, json_encode($existingPayments, JSON_UNESCAPED_UNICODE), $appRow['id']]);
+
+                // Send email receipt if this student belongs to Main Center
+                if ($isMainCenter) {
+                    $rStmt = $pdo->prepare(
+                        'SELECT a.*, c.duration AS joined_course_duration, c.fee AS joined_course_fee, c.fee_breakdown_json AS joined_fee_breakdown
+                         FROM admission_applications a LEFT JOIN courses c ON c.id = a.course_id WHERE a.id = ?'
+                    );
+                    $rStmt->execute([$appRow['id']]);
+                    if ($rRow = $rStmt->fetch()) {
+                        send_student_payment_receipt($pdo, $rRow, $newSubTxn);
+                    }
+                }
             }
             $pdo->prepare('UPDATE student_fee_submissions SET status = "APPROVED", remarks = ? WHERE id = ?')
                 ->execute([$subRemarks ?: 'Verified & Approved', $subId]);
@@ -195,7 +209,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             $dec = json_decode($existing['fee_payments_json'], true);
             if (is_array($dec)) $existingPayments = $dec;
         }
-        $existingPayments[] = [
+        $newCollectTxn = [
             'id'         => generate_cuid(),
             'amount'     => (int)$payment['amount'],
             'feeType'    => trim((string)($payment['feeType'] ?? 'Monthly Fee')),
@@ -206,6 +220,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
             'remarks'    => trim((string)($payment['remarks'] ?? '')),
             'proofUrl'   => !empty($payment['proofUrl']) ? (string)$payment['proofUrl'] : null,
         ];
+        $existingPayments[] = $newCollectTxn;
         $totalPaid = 0;
         foreach ($existingPayments as $p) {
             $totalPaid += (int)($p['amount'] ?? 0);
@@ -219,6 +234,9 @@ if ($method === 'PATCH' || $method === 'PUT') {
         );
         $upd->execute([$id]);
         $updRow = $upd->fetch();
+        if ($isMainCenter && $updRow) {
+            send_student_payment_receipt($pdo, $updRow, $newCollectTxn);
+        }
         $mapped = enrich_application($updRow, map_application($updRow));
         $mapped['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
         json_response(['application' => $mapped]);
@@ -503,6 +521,15 @@ if ($method === 'PATCH' || $method === 'PUT') {
     );
     $upd->execute([$id]);
     $updRow = $upd->fetch();
+    if ($action === 'FRANCHISE_APPROVE' && $isMainCenter && $updRow && !empty($updRow['fee_paid']) && (int)$updRow['fee_paid'] > 0) {
+        send_student_payment_receipt($pdo, $updRow, [
+            'amount'    => (int)($updRow['registration_fee_paid'] ?: $updRow['fee_paid']),
+            'feeType'   => 'Registration / Initial Fee',
+            'mode'      => 'UPI / Online',
+            'receiptNo' => (string)($updRow['payment_utr'] ?? ''),
+            'date'      => date('Y-m-d'),
+        ]);
+    }
     $mapped = enrich_application($updRow, map_application($updRow));
     $mapped['courseDuration'] = $updRow['joined_course_duration'] ?: '1 Year';
 
