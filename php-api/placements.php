@@ -24,7 +24,26 @@ function ensure_placements_table(PDO $pdo): void {
               PRIMARY KEY (`id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
         );
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `placement_settings` (
+              `id` VARCHAR(32) NOT NULL,
+              `style` VARCHAR(32) NOT NULL DEFAULT "classic",
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
     } catch (PDOException $e) {}
+}
+
+function get_placement_style(PDO $pdo): string {
+    $valid = ['classic', 'portrait', 'horizontal', 'dark-executive', 'minimal'];
+    try {
+        $val = $pdo->query('SELECT style FROM placement_settings WHERE id = "main" LIMIT 1')->fetchColumn();
+        if ($val && in_array((string)$val, $valid, true)) {
+            return (string)$val;
+        }
+    } catch (PDOException $e) {}
+    return 'classic';
 }
 
 function seed_default_placements_if_empty(PDO $pdo): void {
@@ -81,12 +100,27 @@ if ($method === 'GET') {
     $showAll = ($_GET['all'] ?? '') === 'true';
     $sql = 'SELECT * FROM student_placements' . ($showAll ? '' : ' WHERE is_active = 1') . ' ORDER BY sort_order ASC, created_at DESC';
     $rows = $pdo->query($sql)->fetchAll();
-    json_response(['placements' => array_map('map_placement', $rows)]);
+    json_response([
+        'placements' => array_map('map_placement', $rows),
+        'style'      => get_placement_style($pdo),
+    ]);
 }
 
 if ($method === 'POST') {
     require_admin();
     $body = get_json_body();
+    if (($_GET['action'] ?? '') === 'set-style' || !empty($body['setStyle'])) {
+        $style = trim((string)($body['style'] ?? 'classic'));
+        $valid = ['classic', 'portrait', 'horizontal', 'dark-executive', 'minimal'];
+        if (!in_array($style, $valid, true)) {
+            json_response(['error' => 'Invalid placement style.'], 400);
+        }
+        $pdo->prepare(
+            'INSERT INTO placement_settings (id, style) VALUES ("main", ?)
+             ON DUPLICATE KEY UPDATE style = VALUES(style)'
+        )->execute([$style]);
+        json_response(['success' => true, 'style' => $style]);
+    }
     $studentName = trim((string)($body['studentName'] ?? ''));
     $companyName = trim((string)($body['companyName'] ?? ''));
     if ($studentName === '' || $companyName === '') {

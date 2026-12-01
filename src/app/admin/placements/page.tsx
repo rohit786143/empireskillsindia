@@ -12,9 +12,19 @@ import {
   EyeOff,
   Building2,
   MapPin,
+  Palette,
+  CheckCircle2,
 } from "lucide-react";
 import { AdminGuard } from "@/components/AdminGuard";
 import { apiFetch } from "@/lib/api";
+
+const PLACEMENT_STYLES = [
+  { id: "classic", label: "Classic Navy Badge", desc: "Navy header + circular photo + saffron company pill" },
+  { id: "portrait", label: "Full Portrait Poster", desc: "Large vertical photo with bold gradient overlay" },
+  { id: "horizontal", label: "Executive ID Card", desc: "Wide horizontal card with left portrait & right details" },
+  { id: "dark-executive", label: "Dark Royal Gold", desc: "Luxury dark navy card with gold photo ring" },
+  { id: "minimal", label: "Clean Minimal White", desc: "Crisp white card with top saffron accent line" },
+] as const;
 
 interface PlacementItem {
   id: string;
@@ -44,6 +54,9 @@ const EMPTY_FORM = {
 
 function AdminPlacementsContent() {
   const [items, setItems] = useState<PlacementItem[]>([]);
+  const [style, setStyle] = useState<string>("classic");
+  const [savingStyle, setSavingStyle] = useState(false);
+  const [styleSavedMsg, setStyleSavedMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -58,8 +71,30 @@ function AdminPlacementsContent() {
       if (res.ok && Array.isArray(d.placements)) {
         setItems(d.placements);
       }
+      if (res.ok && d?.style) {
+        setStyle(d.style);
+      }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleStyleChange(nextStyle: string) {
+    setStyle(nextStyle);
+    setSavingStyle(true);
+    setStyleSavedMsg("");
+    try {
+      const res = await apiFetch("/placements.php?action=set-style", {
+        method: "POST",
+        body: JSON.stringify({ style: nextStyle }),
+      });
+      if (res.ok) {
+        try { sessionStorage.removeItem("esi_public_placements_cache"); } catch {}
+        setStyleSavedMsg("Display style updated on Home Page!");
+        setTimeout(() => setStyleSavedMsg(""), 3000);
+      }
+    } finally {
+      setSavingStyle(false);
     }
   }
 
@@ -189,6 +224,55 @@ function AdminPlacementsContent() {
           <Plus className="w-4 h-4" />
           Add Placed Student
         </button>
+      </div>
+
+      {/* 5 Selectable Home Page Display Styles */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-[#F07228]" />
+            <span className="text-xs font-extrabold text-[#0B3D62] uppercase tracking-wider">
+              Select Home Page Slider Style (5 Designs)
+            </span>
+          </div>
+          {styleSavedMsg && (
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {styleSavedMsg}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          {PLACEMENT_STYLES.map((st, idx) => {
+            const active = style === st.id;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                disabled={savingStyle}
+                onClick={() => handleStyleChange(st.id)}
+                className={`text-left p-3 rounded-xl border-2 transition-all ${
+                  active
+                    ? "border-[#F07228] bg-amber-50/70 shadow-sm"
+                    : "border-slate-200 bg-slate-50/50 hover:border-[#0B3D62]/40 hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D65B14]">
+                    Style {idx + 1}
+                  </span>
+                  {active && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#F07228] text-white text-[9px] font-bold">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <div className="font-bold text-xs text-[#0B3D62] mt-1">{st.label}</div>
+                <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{st.desc}</div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {loading ? (
