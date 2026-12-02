@@ -1328,15 +1328,110 @@ export function AdminAdmissionsClient({
                 }
               })()}
 
+              {/* TOP Discount Box — Applies on Overall Course + Exam Fee */}
+              {!isFrRoyalty && (() => {
+                const grossCourseExam =
+                  feeModalApp.courseTotalFee || feeModalApp.totalFee || Number(feeTotalInput || 0);
+                const discPctNum = Math.max(0, Math.min(100, Number(feeDiscountPct || 0)));
+                const discAmtNum = Math.round((grossCourseExam * discPctNum) / 100);
+                const netPayable = Math.max(0, grossCourseExam - discAmtNum);
+                const remainingAfterDisc = Math.max(0, netPayable - alreadyPaid);
+                return (
+                  <div className="bg-emerald-50 border-2 border-emerald-300 rounded-lg p-3.5 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <label className="font-extrabold text-emerald-900 block">
+                          Overall Fee Discount (%) on Course + Exam Total ({formatINR(grossCourseExam)})
+                        </label>
+                        <span className="text-[10.5px] text-emerald-800/90">
+                          Discount applies on full Course + Exam fee; already paid ({formatINR(alreadyPaid)}) is deducted to compute new pending balance.
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          step="0.5"
+                          value={feeDiscountPct}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setFeeDiscountPct(raw);
+                            const pctVal = Math.max(0, Math.min(100, Number(raw || 0)));
+                            const dAmt = Math.round((grossCourseExam * pctVal) / 100);
+                            setFeeTotalInput(String(Math.max(0, grossCourseExam - dAmt)));
+                          }}
+                          placeholder="0"
+                          className="w-20 px-2 py-1.5 border border-emerald-400 rounded bg-white font-extrabold text-emerald-900 text-right"
+                        />
+                        <span className="font-extrabold text-emerald-900">%</span>
+                        <button
+                          type="button"
+                          disabled={savingFee}
+                          onClick={async () => {
+                            setSavingFee(true);
+                            try {
+                              const res = await apiFetch(`/admissions.php?id=${feeModalApp.id}`, {
+                                method: "PATCH",
+                                body: JSON.stringify({
+                                  discountPercent: discPctNum,
+                                  discountAmount: discAmtNum,
+                                  totalFee: netPayable,
+                                }),
+                              });
+                              if (res.ok) {
+                                const data = await res.json();
+                                setApplications((prev) =>
+                                  prev.map((a) => (a.id === feeModalApp.id ? data.application : a))
+                                );
+                                setFeeModalApp(data.application);
+                                setFeeTotalInput(String(netPayable));
+                                alert(`Discount ${discPctNum}% (${formatINR(discAmtNum)}) applied! Net Payable: ${formatINR(netPayable)}, Remaining: ${formatINR(remainingAfterDisc)}`);
+                              }
+                            } finally {
+                              setSavingFee(false);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] disabled:opacity-50"
+                        >
+                          {savingFee ? "Saving..." : "Apply Discount"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 pt-1.5 border-t border-emerald-200">
+                      <span>
+                        Course + Exam Total: <strong>{formatINR(grossCourseExam)}</strong>
+                      </span>
+                      <span>
+                        Discount ({discPctNum}%):{" "}
+                        <strong className="text-emerald-700">-{formatINR(discAmtNum)}</strong>
+                      </span>
+                      <span>
+                        Net Payable: <strong className="text-[#0B3D62]">{formatINR(netPayable)}</strong>
+                      </span>
+                      <span>
+                        New Pending:{" "}
+                        <strong className="text-red-700">{formatINR(remainingAfterDisc)}</strong>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Live Fee Summary */}
               <div className="grid grid-cols-3 gap-3 text-center text-xs">
                 <div className="p-3 rounded bg-slate-50 border border-slate-200">
                   <span className="text-slate-500 block">
-                    {isFrRoyalty ? "Total Admin Share" : "Total Course Fee"}
+                    {isFrRoyalty ? "Total Admin Share" : "Net Payable Course Fee"}
                   </span>
                   <strong className="text-base text-[#0B3D62]">
                     {formatINR(totalNum)}
                   </strong>
+                  {!isFrRoyalty && Number(feeDiscountPct || 0) > 0 && (
+                    <span className="block text-[10px] font-semibold text-emerald-700 mt-0.5">
+                      Includes {Number(feeDiscountPct)}% Discount
+                    </span>
+                  )}
                 </div>
                 <div className="p-3 rounded bg-emerald-50 border border-emerald-200">
                   <span className="text-emerald-700 block">
@@ -1426,55 +1521,6 @@ export function AdminAdmissionsClient({
                       className="w-full px-3 py-2 border border-slate-300 rounded font-bold disabled:bg-slate-100"
                     />
                   </div>
-                  {!isFrRoyalty && (() => {
-                    const grossCourseExam =
-                      feeModalApp.courseTotalFee || feeModalApp.totalFee || Number(feeTotalInput || 0);
-                    const discPctNum = Math.max(0, Math.min(100, Number(feeDiscountPct || 0)));
-                    const discAmtNum = Math.round((grossCourseExam * discPctNum) / 100);
-                    return (
-                      <div className="sm:col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="font-bold text-emerald-900">
-                            Fee Discount (%) on Course + Exam Total ({formatINR(grossCourseExam)})
-                          </label>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              step="0.5"
-                              value={feeDiscountPct}
-                              onChange={(e) => {
-                                const raw = e.target.value;
-                                setFeeDiscountPct(raw);
-                                const pctVal = Math.max(0, Math.min(100, Number(raw || 0)));
-                                const dAmt = Math.round((grossCourseExam * pctVal) / 100);
-                                setFeeTotalInput(String(Math.max(0, grossCourseExam - dAmt)));
-                              }}
-                              placeholder="0"
-                              className="w-24 px-2.5 py-1.5 border border-emerald-300 rounded bg-white font-extrabold text-emerald-800 text-right"
-                            />
-                            <span className="font-extrabold text-emerald-900">%</span>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 pt-1 border-t border-emerald-200/80">
-                          <span>
-                            Course + Exam Fee: <strong>{formatINR(grossCourseExam)}</strong>
-                          </span>
-                          <span>
-                            Discount ({discPctNum}%):{" "}
-                            <strong className="text-emerald-700">-{formatINR(discAmtNum)}</strong>
-                          </span>
-                          <span>
-                            Net Payable:{" "}
-                            <strong className="text-[#0B3D62]">
-                              {formatINR(Math.max(0, grossCourseExam - discAmtNum))}
-                            </strong>
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()}
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
                       {isFrRoyalty ? "Royalty Received from Franchise Now (₹)" : "Fee Received Now (₹)"}
