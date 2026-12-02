@@ -115,6 +115,8 @@ export function PrintableAdmissionForm({
     dobDay = dobParts[2] || "";
   }
 
+  const relationLabel =
+    extra.relationType || (record.gender === "Female" ? "D/o" : "S/o");
   const permanentFull = [record.address, record.city, record.state, record.pincode]
     .filter(Boolean)
     .join(", ");
@@ -322,7 +324,9 @@ export function PrintableAdmissionForm({
               <CharBoxes value={record.fullName} count={26} />
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-32 shrink-0 font-semibold">Father&apos;s Name:</span>
+              <span className="w-32 shrink-0 font-semibold">
+                {relationLabel === "W/o" ? "Husband's Name (W/o):" : `Father's Name (${relationLabel}):`}
+              </span>
               <CharBoxes value={record.fatherName} count={26} />
             </div>
             <div className="flex items-center gap-2">
@@ -622,7 +626,7 @@ export function PrintableAdmissionForm({
               <span className="inline-block border-b border-slate-800 px-3 font-bold uppercase text-[#0B3D62] min-w-[200px]">
                 {record.fullName}
               </span>{" "}
-              S/o, D/o{" "}
+              <strong>{relationLabel}</strong>{" "}
               <span className="inline-block border-b border-slate-800 px-3 font-bold uppercase text-[#0B3D62] min-w-[190px]">
                 {record.fatherName}
               </span>{" "}

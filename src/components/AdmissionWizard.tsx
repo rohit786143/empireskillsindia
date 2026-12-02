@@ -116,6 +116,7 @@ export function AdmissionWizard({
 
   // Step 2 (Matches Official Empire Admission Form PDF)
   const [fullName, setFullName] = useState("");
+  const [relationType, setRelationType] = useState<"S/o" | "D/o" | "W/o">("S/o");
   const [fatherName, setFatherName] = useState("");
   const [motherName, setMotherName] = useState("");
   const [dob, setDob] = useState("");
@@ -326,6 +327,7 @@ export function AdmissionWizard({
 
     const fullPermanent = [address, city, stateName, pincode].filter(Boolean).join(", ");
     const extraDetails = {
+      relationType,
       correspondenceAddress: sameAsPermanent ? fullPermanent : correspondenceAddress,
       telephone,
       nationality,
@@ -693,14 +695,33 @@ export function AdmissionWizard({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Father&apos;s Name *
+                  {relationType === "W/o"
+                    ? "Husband's Name (W/o) *"
+                    : `Father's Name (${relationType}) *`}
                 </label>
-                <input
-                  type="text"
-                  value={fatherName}
-                  onChange={(e) => setFatherName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded uppercase"
-                />
+                <div className="flex gap-1.5">
+                  <select
+                    value={relationType}
+                    onChange={(e) =>
+                      setRelationType(e.target.value as "S/o" | "D/o" | "W/o")
+                    }
+                    aria-label="Relation (S/o, D/o, W/o)"
+                    className="w-20 shrink-0 px-2 py-2 text-sm font-bold text-[#0B3D62] border border-slate-300 rounded bg-slate-50"
+                  >
+                    <option value="S/o">S/o</option>
+                    <option value="D/o">D/o</option>
+                    <option value="W/o">W/o</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={fatherName}
+                    onChange={(e) => setFatherName(e.target.value)}
+                    placeholder={
+                      relationType === "W/o" ? "Husband's Full Name" : "Father's Full Name"
+                    }
+                    className="flex-1 min-w-0 px-3 py-2 text-sm border border-slate-300 rounded uppercase"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -733,7 +754,12 @@ export function AdmissionWizard({
                 </label>
                 <select
                   value={gender}
-                  onChange={(e) => setGender(e.target.value)}
+                  onChange={(e) => {
+                    const g = e.target.value;
+                    setGender(g);
+                    if (g === "Female" && relationType === "S/o") setRelationType("D/o");
+                    else if (g === "Male" && relationType !== "S/o") setRelationType("S/o");
+                  }}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded bg-white"
                 >
                   <option>Male</option>

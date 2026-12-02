@@ -14,6 +14,7 @@ export interface QualificationItem {
 }
 
 export interface AdmissionExtraDetails {
+  relationType?: "S/o" | "D/o" | "W/o" | string;
   correspondenceAddress?: string;
   telephone?: string;
   nationality?: string;
