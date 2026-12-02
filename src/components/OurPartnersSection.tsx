@@ -68,7 +68,7 @@ export function OurPartnersSection() {
             Associated &amp; Hiring Organizations
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B3D62] mt-2">
-            Our Partners
+            We Are Associated With
           </h2>
         </div>
 
