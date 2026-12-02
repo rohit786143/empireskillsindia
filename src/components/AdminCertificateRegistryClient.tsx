@@ -238,7 +238,7 @@ export function AdminCertificateRegistryClient({
                   <td className="py-3 px-4">
                     <div className="font-bold text-[#0B3D62]">{cert.studentName}</div>
                     <div className="text-[11px] text-slate-500">
-                      S/o {cert.fatherName}
+                      Father: {cert.fatherName}
                     </div>
                     {cert.franchiseName && (
                       <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">

@@ -13,6 +13,30 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     require_admin();
 
+    // One-time backfill: set relationType = "D/o" for all already-enrolled Female students (unless explicitly W/o)
+    $doBackfillMarker = __DIR__ . '/.female_do_backfill_v1.done';
+    if (!file_exists($doBackfillMarker)) {
+        try {
+            $fStmt = $pdo->query("SELECT id, extra_details_json FROM admission_applications WHERE LOWER(TRIM(COALESCE(gender, ''))) = 'female'");
+            $updStmt = $pdo->prepare('UPDATE admission_applications SET extra_details_json = ? WHERE id = ?');
+            foreach ($fStmt->fetchAll() as $fRow) {
+                $extra = [];
+                if (!empty($fRow['extra_details_json'])) {
+                    $dec = json_decode($fRow['extra_details_json'], true);
+                    if (is_array($dec)) $extra = $dec;
+                }
+                $curRel = isset($extra['relationType']) ? trim((string)$extra['relationType']) : '';
+                if ($curRel !== 'D/o' && $curRel !== 'W/o') {
+                    $extra['relationType'] = 'D/o';
+                    $updStmt->execute([json_encode($extra, JSON_UNESCAPED_UNICODE), $fRow['id']]);
+                }
+            }
+            @file_put_contents($doBackfillMarker, date('c'));
+        } catch (Throwable $e) {
+            // Non-fatal
+        }
+    }
+
     $id = trim((string)($_GET['id'] ?? ''));
     if ($id !== '') {
         $stmt = $pdo->prepare('SELECT * FROM admission_applications WHERE id = ? LIMIT 1');

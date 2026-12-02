@@ -1010,7 +1010,19 @@ export function FranchiseDashboardClient() {
                           <tr key={app.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3.5 px-4 align-top">
                               <div className="font-bold text-slate-900 text-sm">{app.fullName}</div>
-                              <div className="text-slate-600 mt-0.5">S/o {app.fatherName}</div>
+                              <div className="text-slate-600 mt-0.5">
+                                {(() => {
+                                  const isFemale = (app.gender || "").trim().toLowerCase() === "female";
+                                  try {
+                                    const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
+                                    if (ex?.relationType) {
+                                      return isFemale && ex.relationType === "S/o" ? "D/o" : ex.relationType;
+                                    }
+                                  } catch {}
+                                  return isFemale ? "D/o" : "S/o";
+                                })()}{" "}
+                                {app.fatherName}
+                              </div>
                               <div className="text-slate-500 mt-0.5">{app.mobile}</div>
                               {app.createdAt && (
                                 <div className="text-[11px] text-slate-400 mt-0.5">

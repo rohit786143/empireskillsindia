@@ -451,11 +451,16 @@ export function AdminAdmissionsClient({
   });
 
   function getRelationLabel(app: ApplicationRow): string {
+    const isFemale = (app.gender || "").trim().toLowerCase() === "female";
     try {
       const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
-      if (ex?.relationType) return String(ex.relationType);
+      if (ex?.relationType) {
+        const rel = String(ex.relationType);
+        if (isFemale && rel === "S/o") return "D/o";
+        return rel;
+      }
     } catch {}
-    return app.gender === "Female" ? "D/o" : "S/o";
+    return isFemale ? "D/o" : "S/o";
   }
 
   function formatDateDDMMYYYY(raw?: string | null): string {

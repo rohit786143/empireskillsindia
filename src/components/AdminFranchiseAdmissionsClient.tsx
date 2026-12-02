@@ -309,7 +309,17 @@ export function AdminFranchiseAdmissionsClient({
                     <td className="py-3 px-3">
                       <div className="font-bold text-slate-900">{app.fullName}</div>
                       <div className="text-[11px] text-slate-500">
-                        S/o {app.fatherName} • {app.mobile}
+                        {(() => {
+                          const isFemale = (app.gender || "").trim().toLowerCase() === "female";
+                          try {
+                            const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
+                            if (ex?.relationType) {
+                              return isFemale && ex.relationType === "S/o" ? "D/o" : ex.relationType;
+                            }
+                          } catch {}
+                          return isFemale ? "D/o" : "S/o";
+                        })()}{" "}
+                        {app.fatherName} • {app.mobile}
                       </div>
                       <div className="font-mono text-[10px] text-slate-600">
                         {app.applicationRef}

@@ -115,8 +115,13 @@ export function PrintableAdmissionForm({
     dobDay = dobParts[2] || "";
   }
 
+  const isFemaleRec = (record.gender || "").trim().toLowerCase() === "female";
   const relationLabel =
-    extra.relationType || (record.gender === "Female" ? "D/o" : "S/o");
+    extra.relationType && !(isFemaleRec && extra.relationType === "S/o")
+      ? extra.relationType
+      : isFemaleRec
+        ? "D/o"
+        : "S/o";
   const permanentFull = [record.address, record.city, record.state, record.pincode]
     .filter(Boolean)
     .join(", ");
