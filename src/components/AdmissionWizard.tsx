@@ -27,6 +27,7 @@ import {
 } from "@/lib/constants";
 import { formatINR } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
+import { cleanSignatureToPng } from "@/lib/signatureCleaner";
 import {
   PrintableAdmissionForm,
   type AdmissionFormRecord,
@@ -169,7 +170,8 @@ export function AdmissionWizard({
 
   function handleFileUpload(
     e: React.ChangeEvent<HTMLInputElement>,
-    setter: (val: string) => void
+    setter: (val: string) => void,
+    isSignature = false
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -179,9 +181,14 @@ export function AdmissionWizard({
     }
     setError("");
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === "string") {
-        setter(reader.result);
+        if (isSignature) {
+          const cleaned = await cleanSignatureToPng(reader.result);
+          setter(cleaned);
+        } else {
+          setter(reader.result);
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -1066,7 +1073,8 @@ export function AdmissionWizard({
                   label: "Candidate Signature *",
                   value: signatureUrl,
                   setter: setSignatureUrl,
-                  hint: "Clear signature on white paper (JPG/PNG, max 2 MB)",
+                  hint: "Auto-converts to transparent PNG (only sign shows clearly)",
+                  isSignature: true,
                 },
                 {
                   label: "Last Qualifying Marksheet",
@@ -1092,7 +1100,7 @@ export function AdmissionWizard({
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => handleFileUpload(e, doc.setter)}
+                    onChange={(e) => handleFileUpload(e, doc.setter, Boolean((doc as { isSignature?: boolean }).isSignature))}
                     className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#0B3D62] file:text-white hover:file:bg-[#135589]"
                   />
                   {doc.value && (

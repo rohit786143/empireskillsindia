@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { cleanSignatureToPng } from "@/lib/signatureCleaner";
 import {
   ENCLOSURE_DOCUMENTS,
   HEAR_ABOUT_OPTIONS,
@@ -76,6 +77,24 @@ export function PrintableAdmissionForm({
   record: AdmissionFormRecord;
   showPrintBar?: boolean;
 }) {
+  const [cleanSigUrl, setCleanSigUrl] = useState<string | null>(record.signatureUrl || null);
+
+  useEffect(() => {
+    let active = true;
+    if (!record.signatureUrl) {
+      setCleanSigUrl(null);
+      return;
+    }
+    setCleanSigUrl(record.signatureUrl);
+    cleanSignatureToPng(record.signatureUrl).then((cleaned) => {
+      if (active) setCleanSigUrl(cleaned);
+    });
+    return () => {
+      active = false;
+    };
+  }, [record.signatureUrl]);
+
+  const displaySignatureUrl = cleanSigUrl || record.signatureUrl || null;
   let qualifications: QualificationItem[] = [];
   if (record.qualificationsJson) {
     try {
@@ -535,7 +554,7 @@ export function PrintableAdmissionForm({
                   {record.signatureUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={record.signatureUrl}
+                      src={displaySignatureUrl || undefined}
                       alt="Candidate Signature"
                       className="max-h-20 object-contain"
                     />
@@ -564,7 +583,7 @@ export function PrintableAdmissionForm({
                 {record.signatureUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={record.signatureUrl}
+                    src={displaySignatureUrl || undefined}
                     alt="Candidate Signature"
                     className="h-10 mx-auto object-contain mb-1"
                   />
@@ -698,7 +717,7 @@ export function PrintableAdmissionForm({
               {record.signatureUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={record.signatureUrl}
+                  src={displaySignatureUrl || undefined}
                   alt="Candidate Signature"
                   className="h-8 mx-auto object-contain mb-0.5"
                 />
@@ -760,7 +779,7 @@ export function PrintableAdmissionForm({
               {record.signatureUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={record.signatureUrl}
+                  src={displaySignatureUrl || undefined}
                   alt="Candidate Signature"
                   className="h-9 mx-auto object-contain mb-0.5"
                 />

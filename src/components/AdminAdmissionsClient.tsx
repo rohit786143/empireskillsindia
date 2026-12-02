@@ -35,6 +35,7 @@ import {
   formatINR,
 } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
+import { cleanSignatureToPng } from "@/lib/signatureCleaner";
 import { PrintableAdmissionForm } from "./PrintableAdmissionForm";
 import {
   AdmissionWizard,
@@ -283,9 +284,14 @@ export function AdminAdmissionsClient({
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl) return;
+      if (field === "signatureUrl" && file.type.startsWith("image/")) {
+        const cleaned = await cleanSignatureToPng(dataUrl);
+        setEditForm((prev) => ({ ...prev, [field]: cleaned }));
+        return;
+      }
       if (file.type.startsWith("image/")) {
         const img = new Image();
         img.onload = () => {
