@@ -18,6 +18,8 @@ import {
   Pencil,
   Save,
   Upload,
+  FileSpreadsheet,
+  RotateCcw,
 } from "lucide-react";
 import {
   ACADEMIC_SESSIONS,
@@ -156,6 +158,9 @@ export function AdminAdmissionsClient({
   const { centers, selectedCenterId, setSelectedCenterId } = useAdminCenter();
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [courseFilter, setCourseFilter] = useState<string>("ALL");
+  const [sessionFilter, setSessionFilter] = useState<string>("ALL");
+  const [fromDate, setFromDate] = useState<string>("");
+  const [toDate, setToDate] = useState<string>("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<ApplicationRow | null>(null);
   const [printFormApp, setPrintFormApp] = useState<ApplicationRow | null>(null);
@@ -417,20 +422,153 @@ export function AdminAdmissionsClient({
     new Set(centerOnlyApps.map((a) => a.courseName).filter(Boolean))
   ).sort();
 
-  const centerFilteredApps =
-    courseFilter && courseFilter !== "ALL"
-      ? centerOnlyApps.filter((a) => a.courseName === courseFilter)
-      : centerOnlyApps;
+  const uniqueSessions = Array.from(
+    new Set(centerOnlyApps.map((a) => a.session).filter(Boolean))
+  ).sort();
+
+  const fromIso = /^\d{2}\/\d{2}\/\d{4}$/.test(fromDate.trim()) ? dobToIso(fromDate) : "";
+  const toIso = /^\d{2}\/\d{2}\/\d{4}$/.test(toDate.trim()) ? dobToIso(toDate) : "";
+
+  const centerFilteredApps = centerOnlyApps.filter((a) => {
+    if (courseFilter && courseFilter !== "ALL" && a.courseName !== courseFilter) return false;
+    if (sessionFilter && sessionFilter !== "ALL" && a.session !== sessionFilter) return false;
+    if (fromIso || toIso) {
+      const appDateIso = (a.createdAt || "").slice(0, 10);
+      if (fromIso && appDateIso && appDateIso < fromIso) return false;
+      if (toIso && appDateIso && appDateIso > toIso) return false;
+    }
+    return true;
+  });
 
   const filtered = centerFilteredApps.filter((a) => {
     if (statusFilter !== "ALL" && a.status !== statusFilter) return false;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      const hay = `${a.fullName} ${a.applicationRef} ${a.enrollmentNumber || ""} ${a.mobile} ${a.courseName} ${a.franchiseName || ""} ${a.franchiseCode || ""}`.toLowerCase();
+      const hay = `${a.fullName} ${a.fatherName} ${a.motherName} ${a.address} ${a.city} ${a.applicationRef} ${a.enrollmentNumber || ""} ${a.serialNumber || ""} ${a.mobile} ${a.courseName} ${a.session} ${a.franchiseName || ""} ${a.franchiseCode || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
+
+  function getRelationLabel(app: ApplicationRow): string {
+    try {
+      const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
+      if (ex?.relationType) return String(ex.relationType);
+    } catch {}
+    return app.gender === "Female" ? "D/o" : "S/o";
+  }
+
+  function formatDateDDMMYYYY(raw?: string | null): string {
+    const s = (raw || "").trim().slice(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    return s || "—";
+  }
+
+  function formatFullAddress(app: ApplicationRow): string {
+    return [app.address, app.city, app.state, app.pincode]
+      .map((v) => (v || "").trim())
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  function handleDownloadExcel() {
+    if (filtered.length === 0) {
+      alert("No students match the selected filters to export.");
+      return;
+    }
+    const headers = [
+      "Sr. No.",
+      "Serial No.",
+      "Enrollment No.",
+      "Application Ref",
+      "Student Name",
+      "Relation",
+      "Father's Name",
+      "Mother's Name",
+      "DOB (DD/MM/YYYY)",
+      "Gender",
+      "Category",
+      "Aadhar No.",
+      "Mobile",
+      "Email",
+      "Address",
+      "Course Name",
+      "Course Code",
+      "Session",
+      "Study Mode",
+      "Study Center",
+      "Admission Date",
+      "Status",
+      "Total Fee (INR)",
+      "Discount (%)",
+      "Fee Paid (INR)",
+      "Pending Fee (INR)",
+    ];
+
+    const escapeCsv = (val: unknown) => {
+      const str = String(val ?? "").replace(/\r?\n/g, " ");
+      if (/[",]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+      return str;
+    };
+
+    const rows = filtered.map((app, idx) => {
+      const isFrRoyalty = isFranchiseRoyaltyApp(app);
+      const totalFee = isFrRoyalty
+        ? app.franchiseTotalDue || 500
+        : app.totalFee || app.courseTotalFee || 0;
+      const paidFee = isFrRoyalty ? app.franchisePaidToMain || 0 : app.feePaid || 0;
+      const pendingFee = Math.max(0, totalFee - paidFee);
+      return [
+        idx + 1,
+        app.serialNumber || "",
+        app.enrollmentNumber || "",
+        app.applicationRef || "",
+        app.fullName || "",
+        getRelationLabel(app),
+        app.fatherName || "",
+        app.motherName || "",
+        formatDateDDMMYYYY(app.dob),
+        app.gender || "",
+        app.category || "",
+        app.aadharNumber ? `'${app.aadharNumber}` : "",
+        app.mobile || "",
+        app.email || "",
+        formatFullAddress(app),
+        app.courseName || "",
+        app.courseCode || "",
+        app.session || "",
+        app.studyMode || "",
+        app.franchiseName
+          ? `${app.franchiseCode ? `[${app.franchiseCode}] ` : ""}${app.franchiseName}`
+          : "Main Center",
+        formatDateDDMMYYYY(app.createdAt),
+        app.status || "",
+        totalFee,
+        app.discountPercent || 0,
+        paidFee,
+        pendingFee,
+      ]
+        .map(escapeCsv)
+        .join(",");
+    });
+
+    const csvContent = "\uFEFF" + [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slugPart = (s: string) => s.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const parts = ["ESI_Students"];
+    if (courseFilter !== "ALL") parts.push(slugPart(courseFilter));
+    if (sessionFilter !== "ALL") parts.push(slugPart(sessionFilter));
+    if (fromIso || toIso) parts.push(`${fromIso || "start"}_to_${toIso || "today"}`);
+    a.href = url;
+    a.download = `${parts.join("_")}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
   function openFeeModal(app: ApplicationRow, mode: "APPROVE" | "COLLECT") {
     const isFrRoyalty = isFranchiseRoyaltyApp(app);
@@ -621,57 +759,94 @@ export function AdminAdmissionsClient({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-3.5">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0B3D62]">
+          <h1 className="text-xl font-extrabold text-[#0B3D62] leading-tight">
             Admission &amp; Student Management
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Review online applications, approve with one-click Enrollment Number generation,
-            or add offline students directly.
+          <p className="text-[11px] text-slate-500">
+            Filter by course, session or admission date, edit student records, or export to Excel.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setAddModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-[#0B3D62] hover:bg-[#135589] text-white text-xs font-bold shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Add Offline Student
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shadow-sm"
+            title="Download filtered student list as Excel file"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Download Excel ({filtered.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#0B3D62] hover:bg-[#135589] text-white text-[11px] font-bold shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Offline Student
+          </button>
+        </div>
       </div>
 
-      {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {["ALL", "PENDING", "APPROVED", "REJECTED"].map((st) => (
+      {/* Compact Multi-Filter Bar (Course + Session + Date Range + Study Center + Search) */}
+      <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1">
+            {["ALL", "PENDING", "APPROVED", "REJECTED"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-2.5 py-1 rounded text-[11px] font-bold border ${statusFilter === st
+                    ? "bg-[#0B3D62] text-white border-[#0B3D62]"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+              >
+                {st} (
+                {st === "ALL"
+                  ? centerFilteredApps.length
+                  : centerFilteredApps.filter((a) => a.status === st).length}
+                )
+              </button>
+            ))}
+          </div>
+
+          {(courseFilter !== "ALL" ||
+            sessionFilter !== "ALL" ||
+            fromDate ||
+            toDate ||
+            search ||
+            statusFilter !== "ALL" ||
+            selectedCenterId !== "ALL") && (
             <button
-              key={st}
               type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded text-xs font-bold border ${statusFilter === st
-                  ? "bg-[#0B3D62] text-white border-[#0B3D62]"
-                  : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                }`}
+              onClick={() => {
+                setCourseFilter("ALL");
+                setSessionFilter("ALL");
+                setFromDate("");
+                setToDate("");
+                setSearch("");
+                setStatusFilter("ALL");
+                setSelectedCenterId("ALL");
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200"
             >
-              {st} (
-              {st === "ALL"
-                ? centerFilteredApps.length
-                : centerFilteredApps.filter((a) => a.status === st).length}
-              )
+              <RotateCcw className="w-3 h-3" />
+              Reset Filters
             </button>
-          ))}
+          )}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           <select
             value={selectedCenterId}
             onChange={(e) => setSelectedCenterId(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
+            className="px-2 py-1.5 text-[11px] font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-1 focus:ring-[#135589]"
           >
-            <option value="ALL">All Study Centers ({centers.length})</option>
+            <option value="ALL">All Centers ({centers.length})</option>
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
@@ -682,7 +857,7 @@ export function AdminAdmissionsClient({
           <select
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
+            className="px-2 py-1.5 text-[11px] font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-1 focus:ring-[#135589]"
           >
             <option value="ALL">All Courses ({uniqueCourseNames.length})</option>
             {uniqueCourseNames.map((cn) => (
@@ -692,41 +867,77 @@ export function AdminAdmissionsClient({
             ))}
           </select>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <select
+            value={sessionFilter}
+            onChange={(e) => setSessionFilter(e.target.value)}
+            className="px-2 py-1.5 text-[11px] font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-1 focus:ring-[#135589]"
+          >
+            <option value="ALL">All Sessions ({uniqueSessions.length})</option>
+            {uniqueSessions.map((ses) => (
+              <option key={ses} value={ses}>
+                {ses}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={10}
+            value={fromDate}
+            onChange={(e) => setFromDate(formatDobTyping(e.target.value))}
+            placeholder="From: DD/MM/YYYY"
+            title="Filter Admission From Date (DD/MM/YYYY)"
+            className="px-2 py-1.5 text-[11px] border border-slate-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-[#135589]"
+          />
+
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={10}
+            value={toDate}
+            onChange={(e) => setToDate(formatDobTyping(e.target.value))}
+            placeholder="To: DD/MM/YYYY"
+            title="Filter Admission To Date (DD/MM/YYYY)"
+            className="px-2 py-1.5 text-[11px] border border-slate-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-[#135589]"
+          />
+
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, ref, enrollment..."
-              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-[#135589]"
+              placeholder="Search student, father..."
+              className="w-full pl-7 pr-2 py-1.5 text-[11px] border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-[#135589]"
             />
           </div>
         </div>
       </div>
 
-      {/* Applications Table */}
+      {/* Compact All-Column Student Table */}
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-x-auto">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-[#0B3D62] text-white uppercase">
+        <table className="w-full text-[11px] text-left border-collapse">
+          <thead className="bg-[#0B3D62] text-white uppercase text-[10px] tracking-wide">
             <tr>
-              <th className="py-3 px-4">Student</th>
-              <th className="py-3 px-4">Ref / Enrollment No.</th>
-              <th className="py-3 px-4">Programme &amp; Session</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4">Fee Status</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+              <th className="py-2 px-2 whitespace-nowrap">Sr. / Enr. No.</th>
+              <th className="py-2 px-2">Student Name</th>
+              <th className="py-2 px-2">Father / Mother Name</th>
+              <th className="py-2 px-2">Course &amp; Session</th>
+              <th className="py-2 px-2">Address</th>
+              <th className="py-2 px-2 whitespace-nowrap">Fee &amp; Status</th>
+              <th className="py-2 px-2 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-500">
+                <td colSpan={7} className="py-6 text-center text-slate-500 text-xs">
                   No applications found matching the selected filter.
                 </td>
               </tr>
             ) : (
-              filtered.map((app) => {
+              filtered.map((app, index) => {
                 const isFrRoyalty = isFranchiseRoyaltyApp(app);
                 const totalFee = isFrRoyalty
                   ? app.franchiseTotalDue || 500
@@ -734,11 +945,35 @@ export function AdminAdmissionsClient({
                 const paidFee = isFrRoyalty ? app.franchisePaidToMain || 0 : app.feePaid || 0;
                 const pendingFee = Math.max(0, totalFee - paidFee);
                 const isCleared = totalFee > 0 && pendingFee === 0;
+                const fullAddr = formatFullAddress(app);
                 return (
-                  <tr key={app.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-10 rounded border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                  <tr key={app.id} className="hover:bg-slate-50 align-top">
+                    {/* Sr. No. + Serial No. + Enrollment No. */}
+                    <td className="py-2 px-2 font-mono whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-slate-100 border border-slate-300 font-bold text-[10px] text-[#0B3D62]">
+                          {index + 1}
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          {formatDateDDMMYYYY(app.createdAt)}
+                        </span>
+                      </div>
+                      {app.enrollmentNumber && (
+                        <div className="font-bold text-emerald-700 text-[10.5px] mt-0.5 leading-tight">
+                          {app.enrollmentNumber}
+                        </div>
+                      )}
+                      {app.serialNumber && (
+                        <div className="text-[10px] font-bold text-[#D65B14] leading-tight">
+                          Sr: {app.serialNumber}
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Student Name + Photo + Mobile + Center */}
+                    <td className="py-2 px-2 min-w-[140px]">
+                      <div className="flex items-start gap-1.5">
+                        <div className="w-7 h-8 rounded border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center mt-0.5">
                           {app.photoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -747,126 +982,131 @@ export function AdminAdmissionsClient({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <User className="w-4 h-4 text-slate-400" />
+                            <User className="w-3.5 h-3.5 text-slate-400" />
                           )}
                         </div>
-                        <div>
-                          <p className="font-bold text-[#0B3D62]">{app.fullName}</p>
-                          <p className="text-[11px] text-slate-500">
-                            {(() => {
-                              try {
-                                const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
-                                if (ex?.relationType) return ex.relationType;
-                              } catch {}
-                              return app.gender === "Female" ? "D/o" : "S/o";
-                            })()}{" "}
-                            {app.fatherName} • {app.mobile}
+                        <div className="min-w-0 leading-tight">
+                          <p className="font-bold text-[#0B3D62] text-[11px] leading-snug">
+                            {app.fullName}
+                          </p>
+                          <p className="text-[10px] text-slate-500">
+                            {app.mobile} • DOB: {formatDateDDMMYYYY(app.dob)}
                           </p>
                           {app.franchiseName && (
-                            <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">
-                              <Building2 className="w-3 h-3" />
-                              {app.franchiseCode ? `[${app.franchiseCode}] ` : ""}
-                              {app.franchiseName}
+                            <span className="mt-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[9px] leading-none">
+                              <Building2 className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate max-w-[120px]">
+                                {app.franchiseCode ? `[${app.franchiseCode}] ` : ""}
+                                {app.franchiseName}
+                              </span>
                             </span>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono">
-                      <div className="text-slate-600">{app.applicationRef}</div>
-                      {app.enrollmentNumber && (
-                        <div className="font-bold text-emerald-700 mt-0.5">
-                          {app.enrollmentNumber}
-                        </div>
-                      )}
-                      {app.serialNumber && (
-                        <div className="text-[10.5px] font-bold text-[#D65B14] mt-0.5">
-                          Sr: {app.serialNumber}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="font-semibold text-slate-800">{app.courseName}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {app.session} • {app.studyMode}
+
+                    {/* Father & Mother Name */}
+                    <td className="py-2 px-2 min-w-[125px] leading-snug">
+                      <p className="font-semibold text-slate-800 text-[10.5px]">
+                        <span className="text-slate-500 font-normal">{getRelationLabel(app)}</span>{" "}
+                        {app.fatherName}
+                      </p>
+                      <p className="text-[10px] text-slate-600 mt-0.5">
+                        <span className="text-slate-400">Mother:</span>{" "}
+                        {app.motherName && app.motherName !== "—" ? app.motherName : "—"}
                       </p>
                     </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded font-bold text-[10px] ${app.status === "APPROVED"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : app.status === "REJECTED"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}
-                      >
-                        {app.status}
-                      </span>
-                      {app.isCompleted && (
-                        <span className="ml-1 inline-block px-2 py-0.5 rounded bg-blue-100 text-[#135589] font-bold text-[10px]">
-                          COMPLETED ({app.grade})
-                        </span>
-                      )}
+
+                    {/* Course & Session */}
+                    <td className="py-2 px-2 min-w-[130px] leading-snug">
+                      <p className="font-semibold text-slate-800 text-[10.5px]">{app.courseName}</p>
+                      <p className="text-[10px] text-[#0B3D62] font-semibold mt-0.5">
+                        {app.session}
+                        <span className="text-slate-400 font-normal"> • {app.studyMode}</span>
+                      </p>
                     </td>
-                    <td className="py-3 px-4">
-                      {totalFee <= 0 ? (
-                        <span className="text-slate-400">—</span>
-                      ) : isCleared ? (
-                        <div className="space-y-0.5">
-                          <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-                            {isFrRoyalty ? "✓ COMPLETE PAYMENT" : "✓ ALL FEE CLEARED"}
+
+                    {/* Address */}
+                    <td className="py-2 px-2 max-w-[155px] leading-snug">
+                      <p
+                        className="text-[10px] text-slate-600 line-clamp-3 break-words"
+                        title={fullAddr || "—"}
+                      >
+                        {fullAddr || "—"}
+                      </p>
+                    </td>
+
+                    {/* Fee & Status Combined Compactly */}
+                    <td className="py-2 px-2 whitespace-nowrap leading-tight">
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded font-bold text-[9px] ${app.status === "APPROVED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : app.status === "REJECTED"
+                                ? "bg-red-100 text-red-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                        >
+                          {app.status}
+                        </span>
+                        {app.isCompleted && (
+                          <span className="inline-block px-1 py-0.5 rounded bg-blue-100 text-[#135589] font-bold text-[9px]">
+                            {app.grade || "DONE"}
                           </span>
-                          <div className="text-[10px] text-slate-500">
-                            {isFrRoyalty ? "Admin Share: " : "Paid: "}
+                        )}
+                      </div>
+                      {totalFee <= 0 ? (
+                        <span className="text-slate-400 text-[10px]">—</span>
+                      ) : isCleared ? (
+                        <div>
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[9px]">
+                            ✓ CLEARED
+                          </span>
+                          <div className="text-[9.5px] text-slate-500 mt-0.5">
                             {formatINR(paidFee)} / {formatINR(totalFee)}
                           </div>
                         </div>
                       ) : (
-                        <div className="space-y-0.5">
-                          <span className="inline-block px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">
-                            {isFrRoyalty ? "Share Due: " : "Pending: "}
-                            {formatINR(pendingFee)}
+                        <div>
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[9.5px]">
+                            Due: {formatINR(pendingFee)}
                           </span>
-                          <div className="text-[10px] text-slate-600">
-                            {isFrRoyalty ? "Admin Share: " : "Paid: "}
+                          <div className="text-[9.5px] text-slate-600 mt-0.5">
                             {formatINR(paidFee)} / {formatINR(totalFee)}
                           </div>
-                          {isFrRoyalty && (
-                            <div className="text-[9px] text-[#0B3D62] font-semibold">
-                              (₹500 + 15% Royalty)
-                            </div>
-                          )}
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+
+                    {/* Compact Actions */}
+                    <td className="py-2 px-2">
+                      <div className="flex items-center justify-end gap-1 flex-wrap max-w-[175px] ml-auto">
                         <button
                           type="button"
                           onClick={() => setPrintFormApp(app)}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-[#0B3D62] hover:bg-[#135589] text-white font-bold"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-[#0B3D62] hover:bg-[#135589] text-white font-bold text-[10px]"
                           title="Download / Print 3-Page Official Admission Form"
                         >
-                          <Printer className="w-3.5 h-3.5" />
+                          <Printer className="w-3 h-3" />
                           Form
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setSelected(app)}
-                          className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
+                          className="p-1 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
                           title="View Details & Documents"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3 h-3" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => openEditModal(app)}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-[#0B3D62] border border-sky-200 font-bold"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-sky-50 hover:bg-sky-100 text-[#0B3D62] border border-sky-200 font-bold text-[10px]"
                           title="Edit All Student Details"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3 h-3" />
                           Edit
                         </button>
 
@@ -875,10 +1115,10 @@ export function AdminAdmissionsClient({
                             type="button"
                             disabled={busyId === app.id}
                             onClick={() => openFeeModal(app, "APPROVE")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold disabled:opacity-50"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[10px] disabled:opacity-50"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Approve &amp; Fee
+                            <CheckCircle2 className="w-3 h-3" />
+                            Approve
                           </button>
                         )}
 
@@ -886,7 +1126,7 @@ export function AdminAdmissionsClient({
                           <button
                             type="button"
                             onClick={() => openFeeModal(app, "COLLECT")}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-bold border ${isCleared
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-1 rounded font-bold border text-[10px] ${isCleared
                                 ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
                                 : "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
                               }`}
@@ -896,14 +1136,8 @@ export function AdminAdmissionsClient({
                                 : "Collect Fee / View Payment Receipts"
                             }
                           >
-                            <IndianRupee className="w-3.5 h-3.5" />
-                            {isFrRoyalty
-                              ? isCleared
-                                ? "Share Ledger"
-                                : "Record Share"
-                              : isCleared
-                                ? "Fee Ledger"
-                                : "Collect Fee"}
+                            <IndianRupee className="w-3 h-3" />
+                            {isFrRoyalty ? "Share" : isCleared ? "Ledger" : "Fee"}
                           </button>
                         )}
 
@@ -912,9 +1146,9 @@ export function AdminAdmissionsClient({
                             type="button"
                             disabled={busyId === app.id}
                             onClick={() => handleAction(app.id, "REJECT")}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold disabled:opacity-50"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-[10px] disabled:opacity-50"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
+                            <XCircle className="w-3 h-3" />
                             Reject
                           </button>
                         )}
@@ -924,17 +1158,18 @@ export function AdminAdmissionsClient({
                             (app.courseName || "").toUpperCase().includes("NIELIT") ? (
                             <span
                               title="NIELIT course certificates are issued directly by NIELIT"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold text-[10px]"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold text-[9.5px]"
                             >
-                              Issued by NIELIT
+                              NIELIT
                             </span>
                           ) : (
                             <Link
                               href={`/admin/certificates/generate?studentId=${app.id}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#F07228] hover:bg-[#D65B14] text-white font-bold"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded bg-[#F07228] hover:bg-[#D65B14] text-white font-bold text-[10px]"
+                              title="Generate Diploma & Marksheet"
                             >
-                              <Award className="w-3.5 h-3.5" />
-                              Certificate
+                              <Award className="w-3 h-3" />
+                              Cert
                             </Link>
                           ))}
 
@@ -942,10 +1177,10 @@ export function AdminAdmissionsClient({
                           type="button"
                           disabled={busyId === app.id}
                           onClick={() => handleDelete(app.id)}
-                          className="p-1.5 rounded text-red-600 hover:bg-red-50"
+                          className="p-1 rounded text-red-600 hover:bg-red-50"
                           title="Delete Record"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
                     </td>
