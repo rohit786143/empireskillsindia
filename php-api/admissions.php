@@ -30,8 +30,8 @@ if ($method === 'GET') {
         $params[] = $_GET['status'];
     }
     if (($_GET['onlyFranchise'] ?? '') === 'true') {
-        // Main Admin only sees applications that the Franchise has forwarded to Main Institute
-        $where[] = 'a.franchise_id IS NOT NULL AND a.franchise_status IN ("FORWARDED_TO_MAIN", "MAIN_APPROVED", "MAIN_REJECTED")';
+        // Partner Franchises ONLY (exclude Main Center ESI-CTR-001 which has 100% direct revenue & no sharing model)
+        $where[] = 'a.franchise_id IS NOT NULL AND UPPER(COALESCE(a.franchise_code, "")) != "ESI-CTR-001" AND a.franchise_status IN ("FORWARDED_TO_MAIN", "MAIN_APPROVED", "MAIN_REJECTED")';
     } else {
         // Admissions & Students shows all Main-visible applications (forwarded by centers, approved, rejected, or legacy direct)
         // Un-forwarded franchise applications (PENDING_FRANCHISE, FRANCHISE_APPROVED, FRANCHISE_REJECTED) stay exclusively in that Franchise's dashboard

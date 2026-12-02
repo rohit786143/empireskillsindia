@@ -125,7 +125,10 @@ function FranchiseLedgerContent() {
       ),
     ])
       .then(([aData, sData]) => {
-        setRows(aData.applications || []);
+        const partnerOnly = ((aData.applications || []) as FranchiseLedgerRow[]).filter(
+          (r) => (r.franchiseCode || "").toUpperCase() !== "ESI-CTR-001"
+        );
+        setRows(partnerOnly);
         setRoyaltySubs(sData.submissions || []);
       })
       .finally(() => setLoading(false));
@@ -193,10 +196,21 @@ function FranchiseLedgerContent() {
     }
   }
 
+  const partnerCenters = useMemo(
+    () => centers.filter((c) => (c.centerCode || "").toUpperCase() !== "ESI-CTR-001"),
+    [centers]
+  );
+
+  const isMainCenterSelected = useMemo(() => {
+    if (!selectedCenterId || selectedCenterId === "ALL") return false;
+    const found = centers.find((c) => c.id === selectedCenterId);
+    return Boolean(found && (found.centerCode || "").toUpperCase() === "ESI-CTR-001");
+  }, [centers, selectedCenterId]);
+
   const centerOnlyRows = useMemo(() => {
-    if (!selectedCenterId || selectedCenterId === "ALL") return rows;
+    if (!selectedCenterId || selectedCenterId === "ALL" || isMainCenterSelected) return rows;
     return rows.filter((r) => r.franchiseId === selectedCenterId);
-  }, [rows, selectedCenterId]);
+  }, [rows, selectedCenterId, isMainCenterSelected]);
 
   const uniqueCourseNames = useMemo(
     () =>
@@ -467,12 +481,12 @@ function FranchiseLedgerContent() {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <select
-            value={selectedCenterId}
+            value={isMainCenterSelected ? "ALL" : selectedCenterId}
             onChange={(e) => setSelectedCenterId(e.target.value)}
             className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62]"
           >
-            <option value="ALL">All Study Centers ({centers.length})</option>
-            {centers.map((c) => (
+            <option value="ALL">All Partner Franchises ({partnerCenters.length})</option>
+            {partnerCenters.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
               </option>
