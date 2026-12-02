@@ -42,6 +42,8 @@ interface StudentFeeRow {
   studyMode: string;
   totalFee: number;
   courseTotalFee?: number;
+  discountPercent?: number;
+  discountAmount?: number;
   courseFeeBreakdownJson?: string | null;
   feePaid: number;
   feePaymentsJson?: string | null;
@@ -136,6 +138,7 @@ export function AdminFeesClient({
   // Collect Fee Modal State
   const [selectedStudent, setSelectedStudent] = useState<StudentFeeRow | null>(null);
   const [totalInput, setTotalInput] = useState("0");
+  const [discountPctInput, setDiscountPctInput] = useState("0");
   const [receiveInput, setReceiveInput] = useState("0");
   const [feeHead, setFeeHead] = useState("Monthly Fee (Month 1)");
   const [payMode, setPayMode] = useState("Cash");
@@ -225,6 +228,7 @@ export function AdminFeesClient({
     const existingCount = parsePayments(getAdminPaymentsJson(s)).length;
     setSelectedStudent(s);
     setTotalInput(String(t));
+    setDiscountPctInput(String(s.discountPercent || 0));
     setReceiveInput("");
     setFeeHead(
       isFr
@@ -247,6 +251,12 @@ export function AdminFeesClient({
       const isFr = isFranchiseRoyaltyStudent(selectedStudent);
       const payload: Record<string, unknown> = {};
       if (!isFr) {
+        const grossTotal =
+          selectedStudent.courseTotalFee || selectedStudent.totalFee || Number(totalInput || 0);
+        const discPct = Math.max(0, Math.min(100, Number(discountPctInput || 0)));
+        const discAmt = Math.round((grossTotal * discPct) / 100);
+        payload.discountPercent = discPct;
+        payload.discountAmount = discAmt;
         payload.totalFee = Number(totalInput || 0);
       }
       const amt = Number(receiveInput || 0);
@@ -832,11 +842,61 @@ export function AdminFeesClient({
                       type="number"
                       min={0}
                       required
-                      value={totalInput}
+                      disabled={isFr}
+                      value={isFr ? String(totalNum) : totalInput}
                       onChange={(e) => setTotalInput(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded font-bold"
+                      className="w-full px-3 py-2 border border-slate-300 rounded font-bold disabled:bg-slate-100"
                     />
                   </div>
+                  {!isFr && (() => {
+                    const grossCourseExam =
+                      selectedStudent.courseTotalFee || selectedStudent.totalFee || Number(totalInput || 0);
+                    const discPctNum = Math.max(0, Math.min(100, Number(discountPctInput || 0)));
+                    const discAmtNum = Math.round((grossCourseExam * discPctNum) / 100);
+                    return (
+                      <div className="sm:col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="font-bold text-emerald-900">
+                            Fee Discount (%) on Course + Exam Total ({formatINR(grossCourseExam)})
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.5"
+                              value={discountPctInput}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                setDiscountPctInput(raw);
+                                const pctVal = Math.max(0, Math.min(100, Number(raw || 0)));
+                                const dAmt = Math.round((grossCourseExam * pctVal) / 100);
+                                setTotalInput(String(Math.max(0, grossCourseExam - dAmt)));
+                              }}
+                              placeholder="0"
+                              className="w-24 px-2.5 py-1.5 border border-emerald-300 rounded bg-white font-extrabold text-emerald-800 text-right"
+                            />
+                            <span className="font-extrabold text-emerald-900">%</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 pt-1 border-t border-emerald-200/80">
+                          <span>
+                            Course + Exam Fee: <strong>{formatINR(grossCourseExam)}</strong>
+                          </span>
+                          <span>
+                            Discount ({discPctNum}%):{" "}
+                            <strong className="text-emerald-700">-{formatINR(discAmtNum)}</strong>
+                          </span>
+                          <span>
+                            Net Payable:{" "}
+                            <strong className="text-[#0B3D62]">
+                              {formatINR(Math.max(0, grossCourseExam - discAmtNum))}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
                       Fee Received Now (₹)

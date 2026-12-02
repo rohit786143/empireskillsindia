@@ -293,6 +293,12 @@ function enrich_application(array $rawRow, array $mapped): array {
         : 0;
     $courseGrandTotal = $courseBaseFee + $examFee;
     $mapped['courseTotalFee'] = $courseGrandTotal;
+    $mapped['discountPercent'] = isset($rawRow['discount_percent']) && $rawRow['discount_percent'] !== null
+        ? round((float)$rawRow['discount_percent'], 2)
+        : 0;
+    $mapped['discountAmount'] = isset($rawRow['discount_amount']) && $rawRow['discount_amount'] !== null
+        ? max(0, (int)$rawRow['discount_amount'])
+        : 0;
 
     if ($mapped['totalFee'] <= 0 && $courseGrandTotal > 0) {
         $mapped['totalFee'] = $courseGrandTotal;

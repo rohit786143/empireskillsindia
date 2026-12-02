@@ -270,11 +270,13 @@ if ($method === 'PATCH' || $method === 'PUT') {
     $id = trim((string)($_GET['id'] ?? ''));
     if ($id === '') json_response(['error' => 'Application id is required.'], 400);
 
-    // Auto-ensure fee columns exist in MySQL without requiring manual SQL import
+    // Auto-ensure fee & discount columns exist in MySQL without requiring manual SQL import
     foreach ([
         'ALTER TABLE admission_applications ADD COLUMN total_fee INT DEFAULT 0',
         'ALTER TABLE admission_applications ADD COLUMN fee_paid INT DEFAULT 0',
         'ALTER TABLE admission_applications ADD COLUMN fee_payments_json LONGTEXT DEFAULT NULL',
+        'ALTER TABLE admission_applications ADD COLUMN discount_percent DECIMAL(5,2) DEFAULT 0',
+        'ALTER TABLE admission_applications ADD COLUMN discount_amount INT DEFAULT 0',
     ] as $alterSql) {
         try { $pdo->exec($alterSql); } catch (PDOException $e) {}
     }
@@ -332,7 +334,16 @@ if ($method === 'PATCH' || $method === 'PUT') {
         $params[] = 'PENDING';
     }
 
-    // Handle Fee Setup & Payment Installment Recording (on Approve or Collect Fee)
+    // Handle Fee Setup, Percentage Discount & Payment Installment Recording (on Approve or Collect Fee)
+    if (array_key_exists('discountPercent', $body)) {
+        $discPct = max(0.0, min(100.0, round((float)$body['discountPercent'], 2)));
+        $fields[] = '`discount_percent` = ?';
+        $params[] = $discPct;
+    }
+    if (array_key_exists('discountAmount', $body)) {
+        $fields[] = '`discount_amount` = ?';
+        $params[] = max(0, (int)$body['discountAmount']);
+    }
     if (array_key_exists('totalFee', $body)) {
         $fields[] = '`total_fee` = ?';
         $params[] = max(0, (int)$body['totalFee']);
