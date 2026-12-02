@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { InstituteEmblem } from "@/components/InstituteEmblem";
 import { INSTITUTE_INFO } from "@/lib/constants";
-import { formatDisplayDate } from "@/lib/generators";
+import { formatDisplayDate, formatDobTyping, dobToIso } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 
 interface VerifiedCert {
@@ -65,7 +65,7 @@ function VerifyCertificateInner() {
     try {
       const qs = new URLSearchParams();
       qs.set("cert", params.idVal.trim());
-      if (params.dobVal) qs.set("dob", params.dobVal);
+      if (params.dobVal) qs.set("dob", dobToIso(params.dobVal));
       if (params.nameVal) qs.set("name", params.nameVal);
       if (params.qr) qs.set("qr", "1");
 
@@ -146,13 +146,16 @@ function VerifyCertificateInner() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Date of Birth (Optional if Name given)
+                Date of Birth (DD/MM/YYYY)
               </label>
               <input
-                type="date"
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
                 value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-[#135589]"
+                onChange={(e) => setDob(formatDobTyping(e.target.value))}
+                placeholder="DD/MM/YYYY"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded font-mono focus:outline-none focus:ring-2 focus:ring-[#135589]"
               />
             </div>
 
@@ -177,19 +180,19 @@ function VerifyCertificateInner() {
                 type="button"
                 onClick={() => {
                   setIdentifier("CERT-ESI-2026-0001");
-                  setDob("2002-05-14");
+                  setDob("14/05/2002");
                   setStudentName("");
                 }}
                 className="font-mono font-bold text-[#135589] hover:underline"
               >
                 CERT-ESI-2026-0001
               </button>{" "}
-              (DOB: 2002-05-14) or{" "}
+              (DOB: 14/05/2002) or{" "}
               <button
                 type="button"
                 onClick={() => {
                   setIdentifier("CERT-ESI-2026-0002");
-                  setDob("2001-11-22");
+                  setDob("22/11/2001");
                   setStudentName("");
                 }}
                 className="font-mono font-bold text-[#135589] hover:underline"

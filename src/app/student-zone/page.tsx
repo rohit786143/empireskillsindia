@@ -21,7 +21,7 @@ import { InstituteEmblem } from "@/components/InstituteEmblem";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PrintableAdmissionForm } from "@/components/PrintableAdmissionForm";
 import { INSTITUTE_INFO, type SubjectResultItem } from "@/lib/constants";
-import { formatDisplayDate } from "@/lib/generators";
+import { formatDisplayDate, formatDobTyping, dobToIso } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 
 interface StudentRecord {
@@ -171,7 +171,7 @@ export default function StudentZonePage() {
     try {
       const qs = new URLSearchParams({
         enrollmentNumber: enrollmentNumber.trim(),
-        dob: dob.trim(),
+        dob: dobToIso(dob.trim()),
       });
       const res = await apiFetch(`/student-zone.php?${qs.toString()}`);
       const data = await res.json();
@@ -265,14 +265,17 @@ export default function StudentZonePage() {
 
             <div className="md:col-span-4">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Date of Birth *
+                Date of Birth (DD/MM/YYYY) *
               </label>
               <input
-                type="date"
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
                 required
                 value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-[#135589]"
+                onChange={(e) => setDob(formatDobTyping(e.target.value))}
+                placeholder="DD/MM/YYYY"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded font-mono focus:outline-none focus:ring-2 focus:ring-[#135589]"
               />
             </div>
 
@@ -294,24 +297,24 @@ export default function StudentZonePage() {
               type="button"
               onClick={() => {
                 setEnrollmentNumber("ESI2026001");
-                setDob("2002-05-14");
+                setDob("14/05/2002");
               }}
               className="font-mono font-bold text-[#135589] hover:underline"
             >
               ESI2026001
             </button>{" "}
-            (DOB: 2002-05-14) or{" "}
+            (DOB: 14/05/2002) or{" "}
             <button
               type="button"
               onClick={() => {
                 setEnrollmentNumber("ESI2026002");
-                setDob("2001-11-22");
+                setDob("22/11/2001");
               }}
               className="font-mono font-bold text-[#135589] hover:underline"
             >
               ESI2026002
             </button>{" "}
-            (DOB: 2001-11-22)
+            (DOB: 22/11/2001)
           </p>
         </div>
 

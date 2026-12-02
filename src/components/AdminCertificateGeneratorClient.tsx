@@ -19,6 +19,7 @@ import {
   type CertificateSubjectRow,
 } from "./PrintableCertificate";
 import { apiFetch } from "@/lib/api";
+import { formatDobTyping, dobToIso } from "@/lib/generators";
 
 interface EnrolledStudentOption {
   id: string;
@@ -156,7 +157,7 @@ export function AdminCertificateGeneratorClient({
     fatherName: "",
     enrollmentNumber: "",
     serialNumber: "",
-    dob: "2002-01-15",
+    dob: "15/01/2002",
     courseName: courses[0]?.title || "Diploma in Hair & Skin Care",
     courseCode: courses[0]?.code || "",
     duration: courses[0]?.duration || "1 Year",
@@ -304,6 +305,7 @@ export function AdminCertificateGeneratorClient({
         method: "POST",
         body: JSON.stringify({
           ...quickForm,
+          dob: dobToIso(quickForm.dob),
           subjects: cleanSubjects,
           marksObtained: quickTotalSec,
           totalMarks: quickTotalMax,
@@ -806,13 +808,16 @@ export function AdminCertificateGeneratorClient({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Date of Birth
+                  Date of Birth (DD/MM/YYYY)
                 </label>
                 <input
-                  type="date"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={quickForm.dob}
-                  onChange={(e) => setQuickForm({ ...quickForm, dob: e.target.value })}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  onChange={(e) => setQuickForm({ ...quickForm, dob: formatDobTyping(e.target.value) })}
+                  placeholder="DD/MM/YYYY"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
                 />
               </div>
 
