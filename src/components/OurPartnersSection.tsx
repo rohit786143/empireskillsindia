@@ -63,11 +63,7 @@ export function OurPartnersSection() {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="bg-white border border-slate-200 rounded-2xl py-7 px-4 sm:px-8 shadow-sm overflow-hidden">
         <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#135589] bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
-            <Handshake className="w-3.5 h-3.5" />
-            Associated &amp; Hiring Organizations
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B3D62] mt-2">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B3D62]">
             We Are Associated With
           </h2>
         </div>
