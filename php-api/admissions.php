@@ -454,9 +454,209 @@ if ($method === 'PATCH' || $method === 'PUT') {
         $params[] = is_string($body['resultJson']) ? $body['resultJson'] : json_encode($body['resultJson'], JSON_UNESCAPED_UNICODE);
     }
 
+    // Full Student Profile & Academic Details Edit [Admin]
+    $certSyncFields = [];
+    $certSyncParams = [];
+
+    if (array_key_exists('fullName', $body)) {
+        $val = trim((string)$body['fullName']);
+        if ($val === '') json_response(['error' => 'Student Full Name cannot be empty.'], 400);
+        $fields[] = '`full_name` = ?';
+        $params[] = $val;
+        $certSyncFields[] = '`student_name` = ?';
+        $certSyncParams[] = $val;
+    }
+    if (array_key_exists('fatherName', $body)) {
+        $val = trim((string)$body['fatherName']);
+        if ($val === '') json_response(['error' => "Father's Name cannot be empty."], 400);
+        $fields[] = '`father_name` = ?';
+        $params[] = $val;
+        $certSyncFields[] = '`father_name` = ?';
+        $certSyncParams[] = $val;
+    }
+    if (array_key_exists('motherName', $body)) {
+        $val = trim((string)$body['motherName']);
+        $fields[] = '`mother_name` = ?';
+        $params[] = $val !== '' ? $val : '—';
+        $certSyncFields[] = '`mother_name` = ?';
+        $certSyncParams[] = $val !== '' ? $val : '—';
+    }
+    if (array_key_exists('dob', $body)) {
+        $rawDob = trim((string)$body['dob']);
+        if (preg_match('/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/', $rawDob, $dm)) {
+            $rawDob = $dm[3] . '-' . $dm[2] . '-' . $dm[1];
+        }
+        $fields[] = '`dob` = ?';
+        $params[] = $rawDob;
+        $certSyncFields[] = '`dob` = ?';
+        $certSyncParams[] = $rawDob;
+    }
+    if (array_key_exists('gender', $body)) {
+        $fields[] = '`gender` = ?';
+        $params[] = trim((string)$body['gender']) ?: 'Male';
+    }
+    if (array_key_exists('category', $body)) {
+        $fields[] = '`category` = ?';
+        $params[] = trim((string)$body['category']) ?: 'General';
+    }
+    if (array_key_exists('aadharNumber', $body)) {
+        $fields[] = '`aadhar_number` = ?';
+        $params[] = trim((string)$body['aadharNumber']);
+    }
+    if (array_key_exists('mobile', $body)) {
+        $fields[] = '`mobile` = ?';
+        $params[] = trim((string)$body['mobile']);
+    }
+    if (array_key_exists('email', $body)) {
+        $fields[] = '`email` = ?';
+        $params[] = trim((string)$body['email']);
+    }
+    if (array_key_exists('address', $body)) {
+        $fields[] = '`address` = ?';
+        $params[] = trim((string)$body['address']);
+    }
+    if (array_key_exists('city', $body)) {
+        $fields[] = '`city` = ?';
+        $params[] = trim((string)$body['city']);
+    }
+    if (array_key_exists('state', $body)) {
+        $fields[] = '`state` = ?';
+        $params[] = trim((string)$body['state']);
+    }
+    if (array_key_exists('pincode', $body)) {
+        $fields[] = '`pincode` = ?';
+        $params[] = trim((string)$body['pincode']);
+    }
+    if (array_key_exists('session', $body)) {
+        $fields[] = '`session` = ?';
+        $params[] = trim((string)$body['session']);
+    }
+    if (array_key_exists('studyMode', $body)) {
+        $fields[] = '`study_mode` = ?';
+        $params[] = trim((string)$body['studyMode']) ?: 'Regular';
+    }
+    if (array_key_exists('enrollmentNumber', $body)) {
+        $enr = strtoupper(trim((string)$body['enrollmentNumber']));
+        if ($enr !== '' && strcasecmp($enr, (string)($existing['enrollment_number'] ?? '')) !== 0) {
+            $dupStmt = $pdo->prepare('SELECT id FROM admission_applications WHERE UPPER(enrollment_number) = ? AND id != ? LIMIT 1');
+            $dupStmt->execute([$enr, $id]);
+            if ($dupStmt->fetch()) {
+                json_response(['error' => "Enrollment Number {$enr} is already assigned to another student."], 409);
+            }
+        }
+        $fields[] = '`enrollment_number` = ?';
+        $params[] = $enr !== '' ? $enr : null;
+        if ($enr !== '') {
+            $certSyncFields[] = '`enrollment_number` = ?';
+            $certSyncParams[] = $enr;
+        }
+    }
+    if (array_key_exists('serialNumber', $body)) {
+        $ser = strtoupper(trim((string)$body['serialNumber']));
+        $fields[] = '`serial_number` = ?';
+        $params[] = $ser !== '' ? $ser : null;
+    }
+    if (array_key_exists('courseId', $body)) {
+        $newCourseId = trim((string)$body['courseId']);
+        if ($newCourseId !== '') {
+            $cStmt = $pdo->prepare('SELECT id, title, code FROM courses WHERE id = ? LIMIT 1');
+            $cStmt->execute([$newCourseId]);
+            $cRow = $cStmt->fetch();
+            if ($cRow) {
+                $fields[] = '`course_id` = ?';
+                $params[] = $cRow['id'];
+                $fields[] = '`course_name` = ?';
+                $params[] = $cRow['title'];
+                $fields[] = '`course_code` = ?';
+                $params[] = $cRow['code'];
+                $certSyncFields[] = '`course_name` = ?';
+                $certSyncParams[] = $cRow['title'];
+                $certSyncFields[] = '`course_code` = ?';
+                $certSyncParams[] = $cRow['code'];
+            }
+        }
+    } else {
+        if (array_key_exists('courseName', $body)) {
+            $cn = trim((string)$body['courseName']);
+            $fields[] = '`course_name` = ?';
+            $params[] = $cn;
+            $certSyncFields[] = '`course_name` = ?';
+            $certSyncParams[] = $cn;
+        }
+        if (array_key_exists('courseCode', $body)) {
+            $cc = trim((string)$body['courseCode']);
+            $fields[] = '`course_code` = ?';
+            $params[] = $cc;
+            $certSyncFields[] = '`course_code` = ?';
+            $certSyncParams[] = $cc;
+        }
+    }
+    if (array_key_exists('franchiseId', $body)) {
+        $newFrId = trim((string)($body['franchiseId'] ?? ''));
+        if ($newFrId === '') {
+            $fields[] = '`franchise_id` = ?';
+            $params[] = null;
+            $fields[] = '`franchise_name` = ?';
+            $params[] = null;
+            $fields[] = '`franchise_code` = ?';
+            $params[] = null;
+        } else {
+            $frStmt = $pdo->prepare('SELECT id, center_name, center_code FROM franchises WHERE id = ? LIMIT 1');
+            $frStmt->execute([$newFrId]);
+            $frRow = $frStmt->fetch();
+            if ($frRow) {
+                $fields[] = '`franchise_id` = ?';
+                $params[] = $frRow['id'];
+                $fields[] = '`franchise_name` = ?';
+                $params[] = $frRow['center_name'];
+                $fields[] = '`franchise_code` = ?';
+                $params[] = $frRow['center_code'];
+            }
+        }
+    }
+    if (array_key_exists('extraDetailsJson', $body)) {
+        $fields[] = '`extra_details_json` = ?';
+        $params[] = is_string($body['extraDetailsJson'])
+            ? $body['extraDetailsJson']
+            : json_encode($body['extraDetailsJson'], JSON_UNESCAPED_UNICODE);
+    }
+    if (array_key_exists('qualificationsJson', $body)) {
+        $fields[] = '`qualifications_json` = ?';
+        $params[] = is_string($body['qualificationsJson'])
+            ? $body['qualificationsJson']
+            : json_encode($body['qualificationsJson'], JSON_UNESCAPED_UNICODE);
+    }
+    if (array_key_exists('photoUrl', $body)) {
+        $pUrl = !empty($body['photoUrl']) ? (string)$body['photoUrl'] : null;
+        $fields[] = '`photo_url` = ?';
+        $params[] = $pUrl;
+        $certSyncFields[] = '`photo_url` = ?';
+        $certSyncParams[] = $pUrl;
+    }
+    if (array_key_exists('signatureUrl', $body)) {
+        $fields[] = '`signature_url` = ?';
+        $params[] = !empty($body['signatureUrl']) ? (string)$body['signatureUrl'] : null;
+    }
+    if (array_key_exists('marksheetUrl', $body)) {
+        $fields[] = '`marksheet_url` = ?';
+        $params[] = !empty($body['marksheetUrl']) ? (string)$body['marksheetUrl'] : null;
+    }
+    if (array_key_exists('idProofUrl', $body)) {
+        $fields[] = '`id_proof_url` = ?';
+        $params[] = !empty($body['idProofUrl']) ? (string)$body['idProofUrl'] : null;
+    }
+
     if (!empty($fields)) {
         $params[] = $id;
         $pdo->prepare('UPDATE admission_applications SET ' . implode(', ', $fields) . ' WHERE id = ?')->execute($params);
+    }
+    if (!empty($certSyncFields)) {
+        try {
+            $certSyncParams[] = $id;
+            $pdo->prepare('UPDATE certificates SET ' . implode(', ', $certSyncFields) . ' WHERE application_id = ?')->execute($certSyncParams);
+        } catch (PDOException $e) {
+            // Ignore if certificates table doesn't exist or has no matching row
+        }
     }
 
     $upd = $pdo->prepare(

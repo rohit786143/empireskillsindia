@@ -15,14 +15,23 @@ import {
   Printer,
   IndianRupee,
   Building2,
+  Pencil,
+  Save,
+  Upload,
 } from "lucide-react";
 import {
   ACADEMIC_SESSIONS,
   ADMIN_ALL_SESSIONS,
   isBackSession,
+  RELIGION_OPTIONS,
   STUDY_MODES,
 } from "@/lib/constants";
-import { formatDisplayDate, formatINR } from "@/lib/generators";
+import {
+  dobToIso,
+  formatDisplayDate,
+  formatDobTyping,
+  formatINR,
+} from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
 import { PrintableAdmissionForm } from "./PrintableAdmissionForm";
 import {
@@ -163,6 +172,219 @@ export function AdminAdmissionsClient({
   const [savingFee, setSavingFee] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
+
+  // Full Student Edit Modal State
+  const [editApp, setEditApp] = useState<ApplicationRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    enrollmentNumber: "",
+    serialNumber: "",
+    courseId: "",
+    session: "",
+    studyMode: "Regular",
+    franchiseId: "",
+    fullName: "",
+    relationType: "S/o",
+    fatherName: "",
+    motherName: "",
+    dob: "",
+    gender: "Male",
+    category: "General",
+    religion: "Hindu",
+    nationality: "INDIAN",
+    identificationMark: "",
+    aadharNumber: "",
+    mobile: "",
+    telephone: "",
+    email: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    photoUrl: "",
+    signatureUrl: "",
+    marksheetUrl: "",
+    idProofUrl: "",
+  });
+  const [editExtraRaw, setEditExtraRaw] = useState<Record<string, unknown>>({});
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  function isoToDobDisplay(iso?: string | null): string {
+    const s = (iso || "").trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    return s;
+  }
+
+  function openEditModal(app: ApplicationRow) {
+    let extra: Record<string, unknown> = {};
+    if (app.extraDetailsJson) {
+      try {
+        const parsed = JSON.parse(app.extraDetailsJson);
+        if (parsed && typeof parsed === "object") extra = parsed;
+      } catch {
+        extra = {};
+      }
+    }
+    const defaultRel =
+      typeof extra.relationType === "string" && extra.relationType
+        ? extra.relationType
+        : app.gender === "Female"
+          ? "D/o"
+          : "S/o";
+
+    setEditExtraRaw(extra);
+    setEditForm({
+      enrollmentNumber: app.enrollmentNumber || "",
+      serialNumber: app.serialNumber || "",
+      courseId: app.courseId || "",
+      session: app.session || "",
+      studyMode: app.studyMode || "Regular",
+      franchiseId: app.franchiseId || "",
+      fullName: app.fullName || "",
+      relationType: defaultRel,
+      fatherName: app.fatherName || "",
+      motherName: app.motherName === "—" ? "" : app.motherName || "",
+      dob: isoToDobDisplay(app.dob),
+      gender: app.gender || "Male",
+      category: app.category || "General",
+      religion: typeof extra.religion === "string" && extra.religion ? extra.religion : "Hindu",
+      nationality: typeof extra.nationality === "string" && extra.nationality ? extra.nationality : "INDIAN",
+      identificationMark: typeof extra.identificationMark === "string" ? extra.identificationMark : "",
+      aadharNumber: app.aadharNumber || "",
+      mobile: app.mobile || "",
+      telephone: typeof extra.telephone === "string" ? extra.telephone : "",
+      email: app.email || "",
+      address: app.address || "",
+      city: app.city || "",
+      state: app.state || "",
+      pincode: app.pincode || "",
+      photoUrl: app.photoUrl || "",
+      signatureUrl: app.signatureUrl || "",
+      marksheetUrl: app.marksheetUrl || "",
+      idProofUrl: app.idProofUrl || "",
+    });
+    setEditError("");
+    setEditApp(app);
+  }
+
+  function handleEditDocUpload(
+    field: "photoUrl" | "signatureUrl" | "marksheetUrl" | "idProofUrl",
+    file: File | null
+  ) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setEditError("File size must be under 4 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+      if (file.type.startsWith("image/")) {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = field === "photoUrl" || field === "signatureUrl" ? 600 : 1200;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL("image/jpeg", 0.85);
+            setEditForm((prev) => ({ ...prev, [field]: compressed }));
+            return;
+          }
+          setEditForm((prev) => ({ ...prev, [field]: dataUrl }));
+        };
+        img.onerror = () => setEditForm((prev) => ({ ...prev, [field]: dataUrl }));
+        img.src = dataUrl;
+      } else {
+        setEditForm((prev) => ({ ...prev, [field]: dataUrl }));
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editApp) return;
+    setEditError("");
+    if (!editForm.fullName.trim()) {
+      setEditError("Student Full Name is required.");
+      return;
+    }
+    if (!editForm.fatherName.trim()) {
+      setEditError("Father's / Husband's Name is required.");
+      return;
+    }
+    const normalizedDob = dobToIso(editForm.dob);
+    setSavingEdit(true);
+    try {
+      const mergedExtra = {
+        ...editExtraRaw,
+        relationType: editForm.relationType,
+        religion: editForm.religion,
+        nationality: editForm.nationality,
+        identificationMark: editForm.identificationMark,
+        telephone: editForm.telephone,
+      };
+      const payload: Record<string, unknown> = {
+        enrollmentNumber: editForm.enrollmentNumber.trim(),
+        serialNumber: editForm.serialNumber.trim(),
+        courseId: editForm.courseId || undefined,
+        session: editForm.session.trim(),
+        studyMode: editForm.studyMode,
+        franchiseId: editForm.franchiseId,
+        fullName: editForm.fullName.trim(),
+        fatherName: editForm.fatherName.trim(),
+        motherName: editForm.motherName.trim(),
+        dob: normalizedDob,
+        gender: editForm.gender,
+        category: editForm.category,
+        aadharNumber: editForm.aadharNumber.trim(),
+        mobile: editForm.mobile.trim(),
+        email: editForm.email.trim(),
+        address: editForm.address.trim(),
+        city: editForm.city.trim(),
+        state: editForm.state.trim(),
+        pincode: editForm.pincode.trim(),
+        extraDetailsJson: JSON.stringify(mergedExtra),
+        photoUrl: editForm.photoUrl || null,
+        signatureUrl: editForm.signatureUrl || null,
+        marksheetUrl: editForm.marksheetUrl || null,
+        idProofUrl: editForm.idProofUrl || null,
+      };
+
+      const res = await apiFetch(`/admissions.php?id=${encodeURIComponent(editApp.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEditError(data.error || "Failed to update student record.");
+        return;
+      }
+      setApplications((prev) =>
+        prev.map((a) => (a.id === editApp.id ? data.application : a))
+      );
+      if (selected?.id === editApp.id) {
+        setSelected(data.application);
+      }
+      setEditApp(null);
+      alert("Student record updated successfully! (Any linked certificate has also been synced.)");
+    } catch {
+      setEditError("Network error while saving student details.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
 
   // Offline Student Form State
   const [offlineForm, setOfflineForm] = useState({
@@ -531,7 +753,14 @@ export function AdminAdmissionsClient({
                         <div>
                           <p className="font-bold text-[#0B3D62]">{app.fullName}</p>
                           <p className="text-[11px] text-slate-500">
-                            S/o {app.fatherName} • {app.mobile}
+                            {(() => {
+                              try {
+                                const ex = app.extraDetailsJson ? JSON.parse(app.extraDetailsJson) : null;
+                                if (ex?.relationType) return ex.relationType;
+                              } catch {}
+                              return app.gender === "Female" ? "D/o" : "S/o";
+                            })()}{" "}
+                            {app.fatherName} • {app.mobile}
                           </p>
                           {app.franchiseName && (
                             <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">
@@ -629,6 +858,16 @@ export function AdminAdmissionsClient({
                           title="View Details & Documents"
                         >
                           <Eye className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(app)}
+                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-[#0B3D62] border border-sky-200 font-bold"
+                          title="Edit All Student Details"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
                         </button>
 
                         {app.status !== "APPROVED" && (
@@ -1261,6 +1500,18 @@ export function AdminAdmissionsClient({
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = selected;
+                  setSelected(null);
+                  openEditModal(target);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0B3D62] hover:bg-[#135589] text-white text-xs font-bold"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit Student Data
+              </button>
               {selected.status !== "APPROVED" && (
                 <button
                   type="button"
@@ -1337,6 +1588,517 @@ export function AdminAdmissionsClient({
                 />
               </Suspense>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Student Data Edit Modal */}
+      {editApp && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/65 flex items-start justify-center p-2 sm:p-4 overflow-y-auto"
+          onClick={() => !savingEdit && setEditApp(null)}
+        >
+          <div
+            className="bg-white rounded-xl max-w-4xl w-full my-4 border-t-4 border-[#0B3D62] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#0B3D62] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                  <Pencil className="w-4 h-4 text-[#F07228]" />
+                  Edit Student Complete Details
+                </h3>
+                <p className="text-[11px] text-sky-200">
+                  Ref: {editApp.applicationRef} • Any correction here automatically updates the Admission Form, Student Zone, and linked Certificate.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => setEditApp(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+              {editError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                  {editError}
+                </div>
+              )}
+
+              {/* Section 1: Academic & Enrollment Details */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62] border-b border-slate-200 pb-1.5">
+                  1. Course, Enrollment &amp; Study Center
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Enrollment Number
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.enrollmentNumber}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, enrollmentNumber: e.target.value.toUpperCase() }))
+                      }
+                      placeholder="e.g., ESI2627DCA8001"
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Serial Number
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.serialNumber}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, serialNumber: e.target.value.toUpperCase() }))
+                      }
+                      placeholder="e.g., DCASN8001"
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Course / Programme *
+                    </label>
+                    <select
+                      value={editForm.courseId}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, courseId: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="">-- Keep Current ({editApp.courseName}) --</option>
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Academic Session
+                    </label>
+                    <select
+                      value={editForm.session}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, session: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      {editForm.session &&
+                        !ADMIN_ALL_SESSIONS.includes(editForm.session as (typeof ADMIN_ALL_SESSIONS)[number]) && (
+                          <option value={editForm.session}>{editForm.session}</option>
+                        )}
+                      {ADMIN_ALL_SESSIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Study Mode
+                    </label>
+                    <select
+                      value={editForm.studyMode}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, studyMode: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      {STUDY_MODES.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Study Center / Franchise
+                    </label>
+                    <select
+                      value={editForm.franchiseId}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, franchiseId: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="">Main / Direct (No Center)</option>
+                      {(franchises.length > 0 ? franchises : centers).map((fr) => (
+                        <option key={fr.id} value={fr.id}>
+                          [{fr.centerCode}] {fr.centerName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Personal Details */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62] border-b border-slate-200 pb-1.5">
+                  2. Personal Details
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Student&apos;s Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.fullName}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, fullName: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Relation &amp; Father&apos;s / Husband&apos;s Name *
+                    </label>
+                    <div className="flex gap-1.5">
+                      <select
+                        value={editForm.relationType}
+                        onChange={(e) =>
+                          setEditForm((p) => ({ ...p, relationType: e.target.value }))
+                        }
+                        className="w-20 shrink-0 px-2 py-2 rounded border border-slate-300 bg-white font-bold text-xs"
+                      >
+                        <option value="S/o">S/o</option>
+                        <option value="D/o">D/o</option>
+                        <option value="W/o">W/o</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={editForm.fatherName}
+                        onChange={(e) =>
+                          setEditForm((p) => ({ ...p, fatherName: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Mother&apos;s Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.motherName}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, motherName: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Date of Birth (DD/MM/YYYY) *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="DD/MM/YYYY"
+                      value={editForm.dob}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, dob: formatDobTyping(e.target.value) }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Gender
+                    </label>
+                    <select
+                      value={editForm.gender}
+                      onChange={(e) => {
+                        const g = e.target.value;
+                        setEditForm((p) => ({
+                          ...p,
+                          gender: g,
+                          relationType:
+                            g === "Female" && p.relationType === "S/o"
+                              ? "D/o"
+                              : g === "Male" && (p.relationType === "D/o" || p.relationType === "W/o")
+                                ? "S/o"
+                                : p.relationType,
+                        }));
+                      }}
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Category
+                    </label>
+                    <select
+                      value={editForm.category}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, category: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="General">General</option>
+                      <option value="OBC">OBC</option>
+                      <option value="SC">SC</option>
+                      <option value="ST">ST</option>
+                      <option value="EWS">EWS</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Religion
+                    </label>
+                    <select
+                      value={editForm.religion}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, religion: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    >
+                      {RELIGION_OPTIONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Nationality
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.nationality}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, nationality: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Aadhar Number
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={14}
+                      value={editForm.aadharNumber}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, aadharNumber: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 md:col-span-3">
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Identification Mark
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.identificationMark}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, identificationMark: e.target.value }))
+                      }
+                      placeholder="e.g., Mole on right cheek / NIL"
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Contact & Address */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62] border-b border-slate-200 pb-1.5">
+                  3. Contact &amp; Address Details
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Mobile Number
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.mobile}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, mobile: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Telephone (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.telephone}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, telephone: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, email: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 md:col-span-3">
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Permanent Address
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.address}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, address: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      City / District
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.city}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, city: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      State
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.state}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, state: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      PIN Code
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={10}
+                      value={editForm.pincode}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, pincode: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 4: Photo & Documents */}
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62] border-b border-slate-200 pb-1.5">
+                  4. Photo &amp; Documents (Optional Replace)
+                </h4>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  {(
+                    [
+                      { key: "photoUrl", label: "Passport Photo" },
+                      { key: "signatureUrl", label: "Signature" },
+                      { key: "marksheetUrl", label: "Marksheet" },
+                      { key: "idProofUrl", label: "ID Proof" },
+                    ] as const
+                  ).map((doc) => {
+                    const url = editForm[doc.key];
+                    return (
+                      <div
+                        key={doc.key}
+                        className="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-col items-center gap-2"
+                      >
+                        <span className="text-[11px] font-bold text-slate-700">
+                          {doc.label}
+                        </span>
+                        {url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={url}
+                            alt={doc.label}
+                            className="h-20 w-full object-contain rounded bg-slate-50 border border-slate-100"
+                          />
+                        ) : (
+                          <div className="h-20 w-full flex items-center justify-center rounded bg-slate-50 border border-dashed border-slate-300 text-[10px] text-slate-400">
+                            Not uploaded
+                          </div>
+                        )}
+                        <label className="w-full cursor-pointer inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded bg-sky-50 hover:bg-sky-100 text-[#0B3D62] border border-sky-200 text-[10px] font-bold">
+                          <Upload className="w-3 h-3" />
+                          {url ? "Replace" : "Upload"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleEditDocUpload(doc.key, e.target.files?.[0] || null)
+                            }
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 sticky bottom-0 bg-white py-2">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditApp(null)}
+                  className="px-4 py-2 rounded border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded bg-[#0B3D62] hover:bg-[#135589] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {savingEdit ? "Saving Changes..." : "Save Student Details"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
