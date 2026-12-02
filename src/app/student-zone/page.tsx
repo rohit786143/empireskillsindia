@@ -785,20 +785,15 @@ export default function StudentZonePage() {
                 id="printable-document"
                 className="bg-white border-2 border-[#0B3D62] rounded-lg p-6 sm:p-8 shadow-sm"
               >
-                <div className="flex items-center justify-between border-b-2 border-[#0B3D62] pb-4 mb-6">
-                  <div className="flex items-center gap-3">
-                    <InstituteEmblem size={54} />
-                    <div>
-                      <h3 className="text-xl font-extrabold text-[#0B3D62]">
-                        {INSTITUTE_INFO.name}
-                      </h3>
-                      <p className="text-xs font-semibold text-[#D65B14]">
-                        STATEMENT OF MARKS / PROVISIONAL RESULT
-                      </p>
-                      <p className="text-[10px] text-slate-500">
-                        {INSTITUTE_INFO.regNumber}
-                      </p>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#0B3D62] pb-4 mb-6">
+                  <div>
+                    <BrandLogo height={44} />
+                    <p className="text-xs font-semibold text-[#D65B14] mt-1.5">
+                      STATEMENT OF MARKS / PROVISIONAL RESULT
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {INSTITUTE_INFO.regNumber}
+                    </p>
                   </div>
                   {student.certificates && student.certificates[0] && (
                     <Link

@@ -11,7 +11,7 @@ import {
   Award,
   User,
 } from "lucide-react";
-import { InstituteEmblem } from "@/components/InstituteEmblem";
+import { BrandLogo } from "@/components/BrandLogo";
 import { INSTITUTE_INFO } from "@/lib/constants";
 import { formatDisplayDate, formatDobTyping, dobToIso } from "@/lib/generators";
 import { apiFetch } from "@/lib/api";
@@ -261,17 +261,12 @@ function VerifyCertificateInner() {
 
           <div className="p-6 sm:p-8 space-y-6">
             {/* Institutional Header inside Printable Record */}
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-              <div className="flex items-center gap-3">
-                <InstituteEmblem size={48} />
-                <div>
-                  <h4 className="text-base font-extrabold text-[#0B3D62]">
-                    {INSTITUTE_INFO.name}
-                  </h4>
-                  <p className="text-[11px] text-[#D65B14] font-semibold">
-                    {INSTITUTE_INFO.tagline}
-                  </p>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <BrandLogo height={42} />
+                <p className="text-[11px] text-[#D65B14] font-semibold mt-1">
+                  {INSTITUTE_INFO.tagline}
+                </p>
               </div>
               <div className="text-right text-xs">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
