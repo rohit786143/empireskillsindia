@@ -317,13 +317,13 @@ export default function HomePage() {
       {/* 5. Our Placed Students — Placement Showcase (Admin Managed) */}
       <OurPlacementsSection />
 
-      {/* 6. Our Partners — Auto-Moving Logo Slider (Admin Managed) */}
-      <OurPartnersSection />
-
-      {/* 7. Student Voices & Alumni Reviews (4-Card Right-to-Left Slider) */}
+      {/* 6. Student Voices & Alumni Reviews (4-Card Right-to-Left Slider) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <StudentReviewsSection />
       </div>
+
+      {/* 7. We Are Associated With — Auto-Moving Logo Slider (Admin Managed) */}
+      <OurPartnersSection />
     </div>
   );
 }
