@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -103,6 +103,23 @@ export default function StudentZonePage() {
   const [error, setError] = useState("");
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [activeTab, setActiveTab] = useState<"result" | "idcard" | "form">("result");
+  const [directorSignUrl, setDirectorSignUrl] = useState<string>("/cert-assets/director-sign.png?v=2");
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/site-settings.php")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.settings) return;
+        if (data.settings.directorSignUrl) {
+          setDirectorSignUrl(data.settings.directorSignUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Online Fee Submission State (for student's own Study Center)
   const [showPayFeePanel, setShowPayFeePanel] = useState(false);
@@ -913,7 +930,7 @@ export default function StudentZonePage() {
                     className="pvc-id-card relative bg-gradient-to-b from-white via-[#F5F9FD] to-[#EBF3FA] border-2 border-[#0B3D62] rounded-[12px] shadow-xl overflow-hidden flex flex-col justify-between text-slate-900 font-sans"
                     style={{
                       width: "260px",
-                      height: "414px",
+                      minHeight: "414px",
                       WebkitPrintColorAdjust: "exact",
                       printColorAdjust: "exact",
                     }}
@@ -1015,13 +1032,13 @@ export default function StudentZonePage() {
                         </div>
                       </div>
 
-                      {/* QR Code + Registrar Signature */}
+                      {/* QR Code + Director Signature (Auto-synced from Certificate Settings) */}
                       <div className="w-full flex items-end justify-between pt-1 border-t border-[#0B3D62]/15">
                         <div className="flex items-center gap-1.5">
                           <div className="p-0.5 bg-white border border-[#0B3D62]/25 rounded shadow-xs">
                             <QRCodeSVG
                               value={`https://${INSTITUTE_INFO.website}/verify-certificate?cert=${student.enrollmentNumber}`}
-                              size={34}
+                              size={32}
                             />
                           </div>
                           <div className="text-[6.5px] text-slate-600 leading-tight">
@@ -1029,10 +1046,18 @@ export default function StudentZonePage() {
                             <p>Valid: {student.session}</p>
                           </div>
                         </div>
-                        <div className="text-right text-[7px]">
-                          <div className="w-16 border-b border-[#0B3D62]/60 mb-0.5 ml-auto" />
-                          <p className="font-extrabold text-[#0B3D62]">Registrar Sign</p>
-                          <p className="text-[6.2px] text-slate-500 font-medium">
+                        <div className="text-right text-[7px] leading-tight">
+                          {directorSignUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={directorSignUrl}
+                              alt="Director Signature"
+                              className="h-6 max-w-[78px] object-contain ml-auto -mb-0.5 mix-blend-multiply"
+                            />
+                          )}
+                          <div className="w-20 border-b border-[#0B3D62]/60 mb-0.5 ml-auto" />
+                          <p className="font-extrabold text-[#0B3D62]">Director Sign</p>
+                          <p className="text-[6px] text-slate-500 font-medium">
                             Empire Skills India
                           </p>
                         </div>
