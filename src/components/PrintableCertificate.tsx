@@ -152,7 +152,7 @@ function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
           backgroundRepeat: "repeat",
         }}
       >
-        {/* Center Translucent Watermark */}
+        {/* Centre Translucent Watermark */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.075] z-0">
           <div
             className="text-[82px] font-black tracking-[0.16em] text-[#0B3D62] leading-none"
@@ -258,7 +258,7 @@ function OfficialFooterBlock({
 }) {
   return (
     <div className="space-y-2.5">
-      {/* Date of Issue + Center QR Code */}
+      {/* Date of Issue + Centre QR Code */}
       <div className="relative flex items-end justify-between pt-1">
         <div className="text-[12.5px] font-semibold text-[#1E1E1E]">
           Date of Issue : <span className="font-bold">{formatDDMMYYYY(issueDate)}</span>

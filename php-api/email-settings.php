@@ -37,7 +37,7 @@ if ($method === 'POST' || $method === 'PUT') {
             'Test Payment Receipt Email',
             date('d M Y, h:i A'),
             '<p style="font-size:14px;margin:0 0 12px;">Congratulations! Your Hostinger SMTP configuration for <strong>info@empireskillsindia.com</strong> is working perfectly.</p>'
-            . '<p style="font-size:13px;color:#334155;margin:0;">Automatic payment receipts will now be delivered to Main Center students and Franchise partners whenever payments are recorded or approved.</p>'
+            . '<p style="font-size:13px;color:#334155;margin:0;">Automatic payment receipts will now be delivered to Main Centre students and Franchise partners whenever payments are recorded or approved.</p>'
         );
         $res = send_smtp_mail($pdo, $testEmail, 'Empire Admin Test', 'Empire Skills India — Test Payment Receipt Email', $html);
         if (!$res['ok']) {

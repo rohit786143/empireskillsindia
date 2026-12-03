@@ -10,7 +10,7 @@ require_admin();
 $pdo = get_db();
 ensure_franchise_schema($pdo);
 
-// Main Admin only sees applications that have been forwarded by Franchise Centers (or legacy direct records)
+// Main Admin only sees applications that have been forwarded by Franchise Centres (or legacy direct records)
 $franchiseId = trim((string)($_GET['franchiseId'] ?? ''));
 $hasCenterFilter = ($franchiseId !== '' && $franchiseId !== 'ALL');
 

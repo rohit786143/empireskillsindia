@@ -304,7 +304,7 @@ function enrich_application(array $rawRow, array $mapped): array {
         $mapped['totalFee'] = $courseGrandTotal;
     }
 
-    // Franchise-to-Main-Admin Settlement Math applies ONLY to Partner Franchises (NOT Main Center ESI-CTR-001 or Direct)
+    // Franchise-to-Main-Admin Settlement Math applies ONLY to Partner Franchises (NOT Main Centre ESI-CTR-001 or Direct)
     $isPartnerFranchise = !empty($rawRow['franchise_id'])
         && strtoupper(trim((string)($rawRow['franchise_code'] ?? ''))) !== 'ESI-CTR-001';
 

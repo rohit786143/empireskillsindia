@@ -167,15 +167,15 @@ export function GoogleSheetSyncCard({
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
             {scope === "admin" ? (
               <>
-                Connect your Master Google Sheet — har Franchise Center ka{" "}
+                Connect your Master Google Sheet — har Franchise Centre ka{" "}
                 <strong>alag tab (page)</strong> automatically banega aur real-time update hoga.{" "}
-                <strong>Main Center</strong> tab mein student fee status update hoga, aur{" "}
+                <strong>Main Centre</strong> tab mein student fee status update hoga, aur{" "}
                 <strong>Partner Franchise</strong> tabs mein Admin Share (₹500 + 15%) hisab live
                 update hoga.
               </>
             ) : isMainCenter ? (
               <>
-                Connect your Google Sheet — aapke Main Center ke sabhi{" "}
+                Connect your Google Sheet — aapke Main Centre ke sabhi{" "}
                 <strong>Students, Admission Status &amp; Fee Payments</strong> live{" "}
                 <code>Students &amp; Fees</code> tab mein real-time update hote rahenge.
               </>
@@ -289,7 +289,7 @@ export function GoogleSheetSyncCard({
               <em>
                 {scope === "admin"
                   ? "Empire Skills Master Sheet"
-                  : "My Center Admissions & Ledger"}
+                  : "My Centre Admissions & Ledger"}
               </em>
               ).
             </li>

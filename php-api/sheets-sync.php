@@ -142,9 +142,9 @@ function sheet_student_status_label(array $enriched): string {
     $st = (string)($enriched['status'] ?? 'PENDING');
     if ($st === 'APPROVED' || $fs === 'MAIN_APPROVED') return 'Enrolled (Approved)';
     if ($st === 'REJECTED' || $fs === 'MAIN_REJECTED') return 'Rejected by Main';
-    if ($fs === 'FRANCHISE_REJECTED') return 'Rejected by Center';
+    if ($fs === 'FRANCHISE_REJECTED') return 'Rejected by Centre';
     if ($fs === 'FORWARDED_TO_MAIN') return 'Forwarded to Main';
-    if ($fs === 'FRANCHISE_APPROVED') return 'Center Approved';
+    if ($fs === 'FRANCHISE_APPROVED') return 'Centre Approved';
     return 'Pending Review';
 }
 
@@ -163,7 +163,7 @@ function build_sheet_rows_from_enriched(array $enriched): array {
     $appliedDate = !empty($enriched['createdAt']) ? substr((string)$enriched['createdAt'], 0, 10) : date('Y-m-d');
     $updatedAt = date('d/m/Y h:i A');
 
-    // Tab 1: Student Admissions & Fee Status (Used by Main Center & Franchise Tab 1)
+    // Tab 1: Student Admissions & Fee Status (Used by Main Centre & Franchise Tab 1)
     $studentRow = [
         'appId'            => (string)($enriched['id'] ?? ''),
         'enrollmentNumber' => (string)($enriched['enrollmentNumber'] ?: ($enriched['applicationRef'] ?? '')),

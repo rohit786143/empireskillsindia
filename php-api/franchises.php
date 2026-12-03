@@ -70,7 +70,7 @@ if ($method === 'GET') {
     json_response(['franchises' => $franchises]);
 }
 
-// POST: Create a new Franchise Center [Main Admin]
+// POST: Create a new Franchise Centre [Main Admin]
 if ($method === 'POST') {
     require_admin();
     $body = get_json_body();
@@ -82,7 +82,7 @@ if ($method === 'POST') {
     $phone = trim((string)($body['phone'] ?? ''));
 
     if ($centerName === '' || $ownerName === '' || $email === '' || strlen($password) < 6) {
-        json_response(['error' => 'Center name, owner name, email, and password (min 6 chars) are required.'], 400);
+        json_response(['error' => 'Centre name, owner name, email, and password (min 6 chars) are required.'], 400);
     }
 
     $centerCode = strtoupper(trim((string)($body['centerCode'] ?? ''))) ?: generate_center_code($pdo);
@@ -190,7 +190,7 @@ if ($method === 'DELETE') {
     $chk->execute([$id]);
     $found = $chk->fetch();
     if ($found && is_main_center_row($found)) {
-        json_response(['error' => 'Main Center (ESI-CTR-001) is protected and cannot be deleted.'], 403);
+        json_response(['error' => 'Main Centre (ESI-CTR-001) is protected and cannot be deleted.'], 403);
     }
     $pdo->prepare('DELETE FROM franchises WHERE id = ?')->execute([$id]);
     json_response(['success' => true]);

@@ -508,7 +508,7 @@ export function AdminAdmissionsClient({
       "Course Code",
       "Session",
       "Study Mode",
-      "Study Center",
+      "Study Centre",
       "Admission Date",
       "Status",
       "Total Fee (INR)",
@@ -552,7 +552,7 @@ export function AdminAdmissionsClient({
         app.studyMode || "",
         app.franchiseName
           ? `${app.franchiseCode ? `[${app.franchiseCode}] ` : ""}${app.franchiseName}`
-          : "Main Center",
+          : "Main Centre",
         formatDateDDMMYYYY(app.createdAt),
         app.status || "",
         totalFee,
@@ -802,7 +802,7 @@ export function AdminAdmissionsClient({
         </div>
       </div>
 
-      {/* Compact Multi-Filter Bar (Course + Session + Date Range + Study Center + Search) */}
+      {/* Compact Multi-Filter Bar (Course + Session + Date Range + Study Centre + Search) */}
       <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2.5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1">
@@ -857,7 +857,7 @@ export function AdminAdmissionsClient({
             onChange={(e) => setSelectedCenterId(e.target.value)}
             className="px-2 py-1.5 text-[11px] font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-1 focus:ring-[#135589]"
           >
-            <option value="ALL">All Centers ({centers.length})</option>
+            <option value="ALL">All Centres ({centers.length})</option>
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
@@ -981,7 +981,7 @@ export function AdminAdmissionsClient({
                       )}
                     </td>
 
-                    {/* Student Name + Photo + Mobile + Center */}
+                    {/* Student Name + Photo + Mobile + Centre */}
                     <td className="py-2 px-2 min-w-[140px]">
                       <div className="flex items-start gap-1.5">
                         <div className="w-7 h-8 rounded border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center mt-0.5">
@@ -1243,7 +1243,7 @@ export function AdminAdmissionsClient({
                     {feeModalApp.fullName} — {feeModalApp.courseName} (
                     {feeModalApp.enrollmentNumber || feeModalApp.applicationRef})
                     {isFrRoyalty && feeModalApp.franchiseName
-                      ? ` • Center: ${feeModalApp.franchiseName}`
+                      ? ` • Centre: ${feeModalApp.franchiseName}`
                       : ""}
                   </p>
                 </div>
@@ -1874,7 +1874,7 @@ export function AdminAdmissionsClient({
                     setApplications((prev) => [newApp as unknown as ApplicationRow, ...prev]);
                     setAddModalOpen(false);
                     alert(
-                      `Offline student submitted successfully!\nApplication has been sent to the selected Study Center's dashboard for approval & forwarding.\nManual Enrollment No.: ${newApp.enrollmentNumber || "—"}`
+                      `Offline student submitted successfully!\nApplication has been sent to the selected Study Centre's dashboard for approval & forwarding.\nManual Enrollment No.: ${newApp.enrollmentNumber || "—"}`
                     );
                   }}
                 />
@@ -1924,7 +1924,7 @@ export function AdminAdmissionsClient({
               {/* Section 1: Academic & Enrollment Details */}
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3D62] border-b border-slate-200 pb-1.5">
-                  1. Course, Enrollment &amp; Study Center
+                  1. Course, Enrollment &amp; Study Centre
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                   <div>
@@ -2016,7 +2016,7 @@ export function AdminAdmissionsClient({
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Study Center / Franchise
+                      Study Centre / Franchise
                     </label>
                     <select
                       value={editForm.franchiseId}
@@ -2025,7 +2025,7 @@ export function AdminAdmissionsClient({
                       }
                       className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs"
                     >
-                      <option value="">Main / Direct (No Center)</option>
+                      <option value="">Main / Direct (No Centre)</option>
                       {(franchises.length > 0 ? franchises : centers).map((fr) => (
                         <option key={fr.id} value={fr.id}>
                           [{fr.centerCode}] {fr.centerName}

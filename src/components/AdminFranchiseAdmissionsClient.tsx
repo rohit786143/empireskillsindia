@@ -172,7 +172,7 @@ export function AdminFranchiseAdmissionsClient({
           Franchise Admissions Inbox
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          Review student applications submitted through Authorized Franchise Centers. Accept
+          Review student applications submitted through Authorized Franchise Centres. Accept
           forwarded applications to issue official Enrollment Numbers, or reject them.
         </p>
       </div>
@@ -213,7 +213,7 @@ export function AdminFranchiseAdmissionsClient({
             onChange={(e) => setCenterFilter(e.target.value)}
             className="px-3 py-2 text-xs border border-slate-300 rounded bg-white"
           >
-            <option value="ALL">All Franchise Centers</option>
+            <option value="ALL">All Franchise Centres</option>
             {uniqueCenters.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
@@ -252,7 +252,7 @@ export function AdminFranchiseAdmissionsClient({
         <div className="space-y-3">
           <div className="no-print flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg px-4 py-2.5">
             <span className="text-xs font-bold text-[#0B3D62]">
-              Admission Form — {printApp.fullName} (Center: {printApp.franchiseName})
+              Admission Form — {printApp.fullName} (Centre: {printApp.franchiseName})
             </span>
             <button
               type="button"
@@ -271,7 +271,7 @@ export function AdminFranchiseAdmissionsClient({
         <table className="w-full text-xs text-left">
           <thead className="bg-[#0B3D62] text-white uppercase">
             <tr>
-              <th className="py-3 px-4">From Franchise Center</th>
+              <th className="py-3 px-4">From Franchise Centre</th>
               <th className="py-3 px-3">Student &amp; Ref/Enrollment</th>
               <th className="py-3 px-3">Course &amp; Fee</th>
               <th className="py-3 px-3">Workflow Status &amp; Remarks</th>
@@ -497,7 +497,7 @@ export function AdminFranchiseAdmissionsClient({
                   {decisionModal.app.courseName} • Ref: {decisionModal.app.applicationRef}
                 </div>
                 <div className="text-[#D65B14] font-semibold">
-                  From Center: [{decisionModal.app.franchiseCode}] {decisionModal.app.franchiseName}
+                  From Centre: [{decisionModal.app.franchiseCode}] {decisionModal.app.franchiseName}
                 </div>
                 {typeof decisionModal.app.franchisePaidToMain === "number" &&
                   decisionModal.app.franchisePaidToMain > 0 && (

@@ -152,7 +152,7 @@ function PaymentRequestsContent() {
             Franchise Payment Requests
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Verify payment screenshots &amp; UTR submitted by Franchise Centers. Once approved, the
+            Verify payment screenshots &amp; UTR submitted by Franchise Centres. Once approved, the
             payment automatically credits into Main Admin Dashboard &amp; the Franchise&apos;s Admin Ledger.
           </p>
         </div>
@@ -238,7 +238,7 @@ function PaymentRequestsContent() {
             onChange={(e) => setSelectedCenterId(e.target.value)}
             className="px-3 py-1.5 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62]"
           >
-            <option value="ALL">All Study Centers ({centers.length})</option>
+            <option value="ALL">All Study Centres ({centers.length})</option>
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
@@ -296,7 +296,7 @@ function PaymentRequestsContent() {
           <table className="w-full text-xs text-left">
             <thead className="bg-[#0B3D62] text-white uppercase">
               <tr>
-                <th className="py-3 px-4">Date &amp; Study Center</th>
+                <th className="py-3 px-4">Date &amp; Study Centre</th>
                 <th className="py-3 px-3">Student &amp; Course</th>
                 <th className="py-3 px-3">UTR / Transaction No.</th>
                 <th className="py-3 px-3 text-right">Amount</th>
@@ -429,7 +429,7 @@ function PaymentRequestsContent() {
             <div className="p-5 space-y-3 text-xs">
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap justify-between gap-2">
                 <span>
-                  <strong>Center:</strong> [{viewProof.franchiseCode}] {viewProof.franchiseName}
+                  <strong>Centre:</strong> [{viewProof.franchiseCode}] {viewProof.franchiseName}
                 </span>
                 <span>
                   <strong>UTR:</strong>{" "}

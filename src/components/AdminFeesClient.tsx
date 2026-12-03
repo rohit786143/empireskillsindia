@@ -427,7 +427,7 @@ export function AdminFeesClient({
             onChange={(e) => setSelectedCenterId(e.target.value)}
             className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded bg-white text-[#0B3D62] focus:outline-none focus:ring-2 focus:ring-[#135589]"
           >
-            <option value="ALL">All Study Centers ({centers.length})</option>
+            <option value="ALL">All Study Centres ({centers.length})</option>
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}

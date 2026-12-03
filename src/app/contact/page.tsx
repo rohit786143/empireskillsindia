@@ -217,7 +217,7 @@ export default function ContactPage() {
                     <option>Admission Inquiry</option>
                     <option>Certificate Verification Assistance</option>
                     <option>Examination &amp; Result Desk</option>
-                    <option>Study Center Affiliation</option>
+                    <option>Study Centre Affiliation</option>
                     <option>General Helpdesk</option>
                   </select>
                 </div>

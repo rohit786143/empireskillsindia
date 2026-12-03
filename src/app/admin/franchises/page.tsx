@@ -19,7 +19,7 @@ function FranchisesLoader() {
   if (loading) {
     return (
       <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-sm text-slate-500">
-        Loading franchise centers...
+        Loading franchise centres...
       </div>
     );
   }

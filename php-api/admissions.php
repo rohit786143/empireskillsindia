@@ -54,7 +54,7 @@ if ($method === 'GET') {
         $params[] = $_GET['status'];
     }
     if (($_GET['onlyFranchise'] ?? '') === 'true') {
-        // Partner Franchises ONLY (exclude Main Center ESI-CTR-001 which has 100% direct revenue & no sharing model)
+        // Partner Franchises ONLY (exclude Main Centre ESI-CTR-001 which has 100% direct revenue & no sharing model)
         $where[] = 'a.franchise_id IS NOT NULL AND UPPER(COALESCE(a.franchise_code, "")) != "ESI-CTR-001" AND a.franchise_status IN ("FORWARDED_TO_MAIN", "MAIN_APPROVED", "MAIN_REJECTED")';
     } else {
         // Admissions & Students shows all Main-visible applications (forwarded by centers, approved, rejected, or legacy direct)
@@ -198,7 +198,7 @@ if ($method === 'POST') {
         // Column already exists
     }
 
-    // Handle mandatory Franchise Study Center selection for public online admissions
+    // Handle mandatory Franchise Study Centre selection for public online admissions
     $franchiseId = !empty($body['franchiseId']) ? trim((string)$body['franchiseId']) : null;
     $franchiseName = null;
     $franchiseCode = null;
@@ -216,13 +216,13 @@ if ($method === 'POST') {
         }
     }
 
-    // Public students MUST select a valid active Study Center / Franchise AND upload Registration Fee payment screenshot
+    // Public students MUST select a valid active Study Centre / Franchise AND upload Registration Fee payment screenshot
     $paymentScreenshotUrl = !empty($body['paymentScreenshotUrl']) ? (string)$body['paymentScreenshotUrl'] : null;
     $paymentUtr = trim((string)($body['paymentUtr'] ?? ''));
     $regFeePaid = isset($body['registrationFeePaid']) ? max(0, (int)$body['registrationFeePaid']) : ($paymentScreenshotUrl ? 500 : 0);
 
     if ($admin === null && !$franchiseId) {
-        json_response(['error' => 'Please select a valid Authorized Study Center / Franchise before submitting.'], 400);
+        json_response(['error' => 'Please select a valid Authorized Study Centre / Franchise before submitting.'], 400);
     }
     if ($admin === null && empty($paymentScreenshotUrl)) {
         json_response(['error' => 'Registration fee (₹500) payment screenshot is mandatory to submit the admission form.'], 400);

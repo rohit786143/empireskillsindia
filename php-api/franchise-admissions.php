@@ -119,12 +119,12 @@ if ($method === 'GET') {
     ]);
 }
 
-// PATCH: Franchise Approve, Reject, Forward to Main Institute, OR Main Center Fee Actions
+// PATCH: Franchise Approve, Reject, Forward to Main Institute, OR Main Centre Fee Actions
 if ($method === 'PATCH' || $method === 'PUT') {
     $body = get_json_body();
     $action = strtoupper(trim((string)($body['action'] ?? '')));
 
-    // Approve or Reject a Student's Online Fee Submission belonging to this Study Center
+    // Approve or Reject a Student's Online Fee Submission belonging to this Study Centre
     if ($action === 'APPROVE_FEE_SUBMISSION' || $action === 'REJECT_FEE_SUBMISSION') {
         $subId = trim((string)($body['submissionId'] ?? ''));
         if ($subId === '') json_response(['error' => 'submissionId is required.'], 400);
@@ -137,7 +137,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
         $subRemarks = trim((string)($body['remarks'] ?? ''));
         if ($action === 'REJECT_FEE_SUBMISSION') {
             $pdo->prepare('UPDATE student_fee_submissions SET status = "REJECTED", remarks = ? WHERE id = ?')
-                ->execute([$subRemarks ?: 'Rejected by Main Center', $subId]);
+                ->execute([$subRemarks ?: 'Rejected by Main Centre', $subId]);
             json_response(['success' => true, 'status' => 'REJECTED']);
         }
 
@@ -171,7 +171,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
                 $pdo->prepare('UPDATE admission_applications SET fee_paid = ?, fee_payments_json = ? WHERE id = ?')
                     ->execute([$totalPaid, json_encode($existingPayments, JSON_UNESCAPED_UNICODE), $appRow['id']]);
 
-                // Send email receipt if this student belongs to Main Center
+                // Send email receipt if this student belongs to Main Centre
                 if ($isMainCenter) {
                     $rStmt = $pdo->prepare(
                         'SELECT a.*, c.duration AS joined_course_duration, c.fee AS joined_course_fee, c.fee_breakdown_json AS joined_fee_breakdown
@@ -197,10 +197,10 @@ if ($method === 'PATCH' || $method === 'PUT') {
     $stmt->execute([$id, $franchiseId]);
     $existing = $stmt->fetch();
     if (!$existing) {
-        json_response(['error' => 'Application not found for your center.'], 404);
+        json_response(['error' => 'Application not found for your centre.'], 404);
     }
 
-    // Collect / Record Student Fee directly from Study Center Dashboard (both Main Center & Partner Franchises track student course fees)
+    // Collect / Record Student Fee directly from Study Centre Dashboard (both Main Centre & Partner Franchises track student course fees)
     if ($action === 'COLLECT_FEE') {
         $payment = $body['payment'] ?? null;
         if (!is_array($payment) || (int)($payment['amount'] ?? 0) <= 0) {
@@ -248,7 +248,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
     // Franchise submits Royalty Balance payment request to Main Admin (requires Main Admin Approval before crediting ledger)
     if ($action === 'PAY_ADMIN_ROYALTY') {
         if ($isMainCenter) {
-            json_response(['error' => 'Main Center does not pay franchise royalty.'], 400);
+            json_response(['error' => 'Main Centre does not pay franchise royalty.'], 400);
         }
         $payAmt = max(0, (int)($body['amount'] ?? 0));
         $payUtr = trim((string)($body['utr'] ?? ''));
@@ -333,7 +333,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
 
     if ($action === 'FRANCHISE_APPROVE') {
         if ($isMainCenter) {
-            // Main Center Accept -> Automatically Enrolled & Visible in Main Admin (No forwarding step needed)
+            // Main Centre Accept -> Automatically Enrolled & Visible in Main Admin (No forwarding step needed)
             $fields[] = '`franchise_status` = ?';
             $params[] = 'MAIN_APPROVED';
             $fields[] = '`status` = ?';

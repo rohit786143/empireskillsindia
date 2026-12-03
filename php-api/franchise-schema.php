@@ -1,5 +1,5 @@
 <?php
-// Auto-migrating MySQL schema & helpers for Franchise / Study Center Management
+// Auto-migrating MySQL schema & helpers for Franchise / Study Centre Management
 
 function ensure_franchise_schema(PDO $pdo): void {
     static $alreadyChecked = false;
@@ -62,7 +62,7 @@ function ensure_franchise_schema(PDO $pdo): void {
         try { $pdo->exec($sql); } catch (PDOException $e) {}
     }
 
-    // Ensure ESI-CTR-001 is always marked as the Main Center and has its official Union Bank UPI QR & details
+    // Ensure ESI-CTR-001 is always marked as the Main Centre and has its official Union Bank UPI QR & details
     try {
         $pdo->exec('UPDATE franchises SET is_main_center = 1 WHERE UPPER(center_code) = "ESI-CTR-001"');
         $pdo->exec(
@@ -77,7 +77,7 @@ function ensure_franchise_schema(PDO $pdo): void {
         );
     } catch (PDOException $e) {}
 
-    // Online Monthly Fee Submissions table (Exclusive to Main Center students)
+    // Online Monthly Fee Submissions table (Exclusive to Main Centre students)
     try {
         $pdo->exec(
             'CREATE TABLE IF NOT EXISTS `student_fee_submissions` (

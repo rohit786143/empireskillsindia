@@ -359,7 +359,7 @@ function AdminSettingsContent() {
                 Main Admin Payment QR &amp; Bank Details (For Franchise ₹500 + 15% Settlement)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Franchise Centers will see this QR Code &amp; Bank Account when paying ₹500 to
+                Franchise Centres will see this QR Code &amp; Bank Account when paying ₹500 to
                 forward a student application to Main Admin.
               </p>
             </div>
@@ -694,7 +694,7 @@ function AdminSettingsContent() {
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Automatically sends official HTML payment receipts from{" "}
-              <strong>info@empireskillsindia.com</strong> to Main Center students and Franchise
+              <strong>info@empireskillsindia.com</strong> to Main Centre students and Franchise
               partners when payments are approved or recorded.
             </p>
           </div>
@@ -838,7 +838,7 @@ function AdminSettingsContent() {
             Reset All Students, Payments &amp; Issued Certificates
           </h2>
           <p className="text-xs text-red-700 mt-1 leading-relaxed">
-            Permanently deletes <strong>all enrolled students, admission applications, issued certificates, student fee receipts, and franchise/admin payment entries</strong> so you can start completely fresh. Your Study Centers (Franchises), Courses, Notices, Gallery, Team, Reviews &amp; Settings will NOT be affected.
+            Permanently deletes <strong>all enrolled students, admission applications, issued certificates, student fee receipts, and franchise/admin payment entries</strong> so you can start completely fresh. Your Study Centres (Franchises), Courses, Notices, Gallery, Team, Reviews &amp; Settings will NOT be affected.
           </p>
         </div>
 

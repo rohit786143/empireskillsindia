@@ -47,7 +47,7 @@ export default function FranchiseLoginPage() {
           </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-amber-200 text-xs font-semibold tracking-wide uppercase">
             <Building2 className="w-3.5 h-3.5" />
-            Authorized Study Center / Franchise Portal
+            Authorized Study Centre / Franchise Portal
           </div>
           <p className="text-slate-200 text-xs mt-2">
             Sign in with the credentials issued by Empire Skills India Head Office
@@ -102,7 +102,7 @@ export default function FranchiseLoginPage() {
             disabled={loading}
             className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#F07228] hover:bg-[#D65B14] text-white font-semibold text-sm shadow-sm transition-colors disabled:opacity-60"
           >
-            {loading ? "Signing In..." : "Sign In to Center Dashboard"}
+            {loading ? "Signing In..." : "Sign In to Centre Dashboard"}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
 

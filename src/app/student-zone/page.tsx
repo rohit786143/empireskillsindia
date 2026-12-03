@@ -121,7 +121,7 @@ export default function StudentZonePage() {
     };
   }, []);
 
-  // Online Fee Submission State (for student's own Study Center)
+  // Online Fee Submission State (for student's own Study Centre)
   const [showPayFeePanel, setShowPayFeePanel] = useState(false);
   const [feeHead, setFeeHead] = useState("Monthly Fee (Month 1)");
   const [feeAmount, setFeeAmount] = useState("");
@@ -170,7 +170,7 @@ export default function StudentZonePage() {
         setFeeReceiptUrl("");
         setFeeMsg({
           type: "ok",
-          text: "Fee receipt uploaded successfully! Your Study Center will verify & update your fee balance shortly.",
+          text: "Fee receipt uploaded successfully! Your Study Centre will verify & update your fee balance shortly.",
         });
       }
     } catch {
@@ -462,7 +462,7 @@ export default function StudentZonePage() {
               );
             })()}
 
-            {/* Online Fee Payment & Receipt Upload (Shows student's own Study Center QR & Bank Details) */}
+            {/* Online Fee Payment & Receipt Upload (Shows student's own Study Centre QR & Bank Details) */}
             {(student.centerPayment || student.mainCenterPayment) && showPayFeePanel && (() => {
               const payInfo = student.centerPayment || student.mainCenterPayment;
               return (
@@ -480,17 +480,17 @@ export default function StudentZonePage() {
                 </div>
 
                 <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left: Student's Study Center QR & Bank Info */}
+                  {/* Left: Student's Study Centre QR & Bank Info */}
                   <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 text-xs">
                     <p className="font-extrabold text-[#0B3D62] uppercase tracking-wide">
-                      Scan Center QR or Pay via Bank Transfer
+                      Scan Centre QR or Pay via Bank Transfer
                     </p>
                     {payInfo?.paymentQrUrl ? (
                       <div className="flex flex-col items-center bg-white border border-slate-200 rounded-lg p-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={payInfo.paymentQrUrl}
-                          alt="Study Center Payment QR"
+                          alt="Study Centre Payment QR"
                           className="w-44 h-44 object-contain"
                         />
                         <span className="text-[11px] font-bold text-[#0B3D62] mt-1.5 text-center">
@@ -534,7 +534,7 @@ export default function StudentZonePage() {
                       )}
                       {!payInfo?.paymentQrUrl && !payInfo?.upiId && !payInfo?.accountNumber && (
                         <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">
-                          Please contact your Study Center ({payInfo?.centerName}) for payment QR / bank details, pay your fee, and upload the receipt with UTR number here.
+                          Please contact your Study Centre ({payInfo?.centerName}) for payment QR / bank details, pay your fee, and upload the receipt with UTR number here.
                         </p>
                       )}
                     </div>

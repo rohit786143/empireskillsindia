@@ -51,7 +51,7 @@ export default function AdmissionPage() {
           </h1>
           <p className="text-slate-200 text-sm sm:text-base mt-2 max-w-2xl">
             Complete the 5-step official admission form below, choose your nearest Authorized
-            Study Center / Franchise (or Main Institute), and download your auto-filled 3-page
+            Study Centre / Franchise (or Main Institute), and download your auto-filled 3-page
             Admission Form.
           </p>
         </div>

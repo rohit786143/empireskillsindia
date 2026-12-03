@@ -529,7 +529,7 @@ function FranchiseLedgerContent() {
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#0B3D62] text-white uppercase">
                   <tr>
-                    <th className="py-3 px-4">Student &amp; Study Center</th>
+                    <th className="py-3 px-4">Student &amp; Study Centre</th>
                     <th className="py-3 px-3">Course &amp; Course Fee</th>
                     <th className="py-3 px-3">Admin Share (₹500 + 15%)</th>
                     <th className="py-3 px-3 text-right">Paid to Admin</th>
@@ -629,7 +629,7 @@ function FranchiseLedgerContent() {
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#0B3D62] text-white uppercase">
                   <tr>
-                    <th className="py-3 px-4">Date &amp; Study Center</th>
+                    <th className="py-3 px-4">Date &amp; Study Centre</th>
                     <th className="py-3 px-3">Student &amp; Course</th>
                     <th className="py-3 px-3">UTR / Transaction No.</th>
                     <th className="py-3 px-3 text-right">Amount</th>
@@ -745,7 +745,7 @@ function FranchiseLedgerContent() {
                 <thead className="bg-[#0B3D62] text-white uppercase">
                   <tr>
                     <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-3">Study Center</th>
+                    <th className="py-3 px-3">Study Centre</th>
                     <th className="py-3 px-3">Student &amp; Course</th>
                     <th className="py-3 px-3">Payment Type</th>
                     <th className="py-3 px-3">Mode / UTR</th>
@@ -769,7 +769,7 @@ function FranchiseLedgerContent() {
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#D65B14] font-bold text-[10px]">
                             <Building2 className="w-3 h-3" />
                             {student.franchiseCode ? `[${student.franchiseCode}] ` : ""}
-                            {student.franchiseName || "Center"}
+                            {student.franchiseName || "Centre"}
                           </span>
                         </td>
                         <td className="py-3 px-3">
@@ -819,7 +819,7 @@ function FranchiseLedgerContent() {
             <div className="p-5 space-y-3 text-xs">
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap justify-between gap-2">
                 <span>
-                  <strong>Center:</strong> [{viewSubProof.franchiseCode}] {viewSubProof.franchiseName}
+                  <strong>Centre:</strong> [{viewSubProof.franchiseCode}] {viewSubProof.franchiseName}
                 </span>
                 <span>
                   <strong>UTR:</strong>{" "}
@@ -925,7 +925,7 @@ function FranchiseLedgerContent() {
             <div className="p-5 space-y-3">
               <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs flex flex-wrap justify-between gap-2">
                 <span>
-                  <strong>Center:</strong> [{proofRow.franchiseCode}] {proofRow.franchiseName}
+                  <strong>Centre:</strong> [{proofRow.franchiseCode}] {proofRow.franchiseName}
                 </span>
                 {proofRow.franchiseForwardUtr && (
                   <span>

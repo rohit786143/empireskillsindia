@@ -114,7 +114,7 @@ const STATUS_BADGES: Record<string, { label: string; cls: string }> = {
     cls: "bg-amber-100 text-amber-900 border border-amber-300",
   },
   FRANCHISE_APPROVED: {
-    label: "Approved by Center (Ready to Forward)",
+    label: "Approved by Centre (Ready to Forward)",
     cls: "bg-blue-100 text-[#135589] border border-blue-200",
   },
   FORWARDED_TO_MAIN: {
@@ -130,7 +130,7 @@ const STATUS_BADGES: Record<string, { label: string; cls: string }> = {
     cls: "bg-red-100 text-red-800 border border-red-200",
   },
   FRANCHISE_REJECTED: {
-    label: "Rejected by Center",
+    label: "Rejected by Centre",
     cls: "bg-red-50 text-red-700 border border-red-200",
   },
 };
@@ -255,7 +255,7 @@ export function FranchiseDashboardClient() {
     }
   }
 
-  // Center Payment QR & Bank settings modal
+  // Centre Payment QR & Bank settings modal
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [payForm, setPayForm] = useState({
@@ -706,7 +706,7 @@ export function FranchiseDashboardClient() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-slate-600 text-sm">
-        Loading Franchise Center Dashboard...
+        Loading Franchise Centre Dashboard...
       </div>
     );
   }
@@ -722,7 +722,7 @@ export function FranchiseDashboardClient() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm sm:text-base leading-tight">
-                  {franchise?.centerName || "Franchise Center"}
+                  {franchise?.centerName || "Franchise Centre"}
                 </span>
                 {franchise?.centerCode && (
                   <span className="px-2 py-0.5 rounded bg-[#F07228] text-white text-[11px] font-bold tracking-wide">
@@ -731,14 +731,14 @@ export function FranchiseDashboardClient() {
                 )}
                 {isMainCenter && (
                   <span className="px-2 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                    Main Center
+                    Main Centre
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-200 flex items-center gap-1.5 mt-0.5">
                 <MapPin className="w-3 h-3 text-[#FF9B5E]" />
                 {franchise?.city}
-                {franchise?.state ? `, ${franchise.state}` : ""} • Center Head:{" "}
+                {franchise?.state ? `, ${franchise.state}` : ""} • Centre Head:{" "}
                 <span className="font-medium text-white">{franchise?.ownerName}</span>
               </p>
             </div>
@@ -808,10 +808,10 @@ export function FranchiseDashboardClient() {
           <div>
             <h1 className="text-xl font-bold text-[#0B3D62] flex items-center gap-2">
               <Building2 className="w-5 h-5 text-[#F07228]" />
-              Center Admission Applications
+              Centre Admission Applications
             </h1>
             <p className="text-xs text-slate-600 mt-1">
-              Review students who selected your center during online admission. Approve or reject
+              Review students who selected your centre during online admission. Approve or reject
               applications, then forward approved candidates to{" "}
               <span className="font-semibold text-[#0B3D62]">Empire Skills India Head Office</span>{" "}
               for final enrollment &amp; Enrollment Number generation.
@@ -827,7 +827,7 @@ export function FranchiseDashboardClient() {
           </Link>
         </div>
 
-        {/* Navigation Tabs: Main Center (3 Exclusive Tabs) vs Partner Franchises (Applications + Fee & Royalty Management) */}
+        {/* Navigation Tabs: Main Centre (3 Exclusive Tabs) vs Partner Franchises (Applications + Fee & Royalty Management) */}
         {isMainCenter ? (
           <div className="bg-white rounded-xl border border-slate-200 p-2 flex flex-wrap gap-2 shadow-sm">
             <button
@@ -899,7 +899,7 @@ export function FranchiseDashboardClient() {
               Total Applications
             </div>
             <div className="text-2xl font-bold text-[#0B3D62] mt-1">{stats.total}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Received at your center</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Received at your centre</div>
           </div>
           <div className="bg-white rounded-xl border border-amber-200 p-4">
             <div className="text-xs font-semibold text-amber-800 uppercase tracking-wide flex items-center gap-1">
@@ -938,7 +938,7 @@ export function FranchiseDashboardClient() {
                   },
                   {
                     id: "FRANCHISE_APPROVED",
-                    label: `Center Approved (${applications.filter((a) => a.franchiseStatus === "FRANCHISE_APPROVED").length})`,
+                    label: `Centre Approved (${applications.filter((a) => a.franchiseStatus === "FRANCHISE_APPROVED").length})`,
                   },
                   {
                     id: "FORWARDED_TO_MAIN",
@@ -1287,7 +1287,7 @@ export function FranchiseDashboardClient() {
           </>
         )}
 
-        {/* MAIN CENTER EXCLUSIVE TAB 2: Course & Session Wise Students */}
+        {/* MAIN CENTRE EXCLUSIVE TAB 2: Course & Session Wise Students */}
         {isMainCenter && mainTab === "students" && (
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-3">
@@ -1418,7 +1418,7 @@ export function FranchiseDashboardClient() {
           </div>
         )}
 
-        {/* MAIN CENTER EXCLUSIVE TAB 3: Fee Management & All Student Payment Receipts */}
+        {/* MAIN CENTRE EXCLUSIVE TAB 3: Fee Management & All Student Payment Receipts */}
         {isMainCenter && mainTab === "fees" && (() => {
           const filteredTotal = allStudentReceipts
             .filter((r) => r.status !== "REJECTED")
@@ -1589,7 +1589,7 @@ export function FranchiseDashboardClient() {
           </div>
           );
         })()}
-        {/* PARTNER FRANCHISE FEE MANAGEMENT TAB (Non-Main-Center: Students Fee Record + Admin Royalty Record) */}
+        {/* PARTNER FRANCHISE FEE MANAGEMENT TAB (Non-Main-Centre: Students Fee Record + Admin Royalty Record) */}
         {!isMainCenter && mainTab === "fees" && (() => {
           const acceptedApps = applications.filter(
             (a) =>
@@ -1696,7 +1696,7 @@ export function FranchiseDashboardClient() {
                       <div className="text-2xl font-extrabold text-emerald-700 mt-1">
                         {formatINR(totalStudentCollected)}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">Collected at your center</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">Collected at your centre</div>
                     </div>
                     <div className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-red-600 p-4">
                       <div className="text-xs font-semibold text-slate-500">Pending from Students</div>
@@ -2155,7 +2155,7 @@ export function FranchiseDashboardClient() {
         })()}
       </main>
 
-      {/* Main Center View Online Fee Receipt Modal */}
+      {/* Main Centre View Online Fee Receipt Modal */}
       {viewReceiptSub && (
         <div
           className="no-print fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
@@ -2196,7 +2196,7 @@ export function FranchiseDashboardClient() {
         </div>
       )}
 
-      {/* Main Center Direct Collect Fee Modal */}
+      {/* Main Centre Direct Collect Fee Modal */}
       {collectApp && (
         <div className="no-print fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -3376,7 +3376,7 @@ export function FranchiseDashboardClient() {
         </div>
       )}
 
-      {/* Google Sheet Live Sync Modal (Available for Main Center & All Partner Franchises) */}
+      {/* Google Sheet Live Sync Modal (Available for Main Centre & All Partner Franchises) */}
       {sheetModalOpen && (
         <div
           className="no-print fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
@@ -3409,7 +3409,7 @@ export function FranchiseDashboardClient() {
             <div className="bg-[#0B3D62] text-white px-5 py-4 flex items-center justify-between">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <QrCode className="w-4 h-4 text-[#FF9B5E]" />
-                Center Payment QR Code &amp; Bank Details
+                Centre Payment QR Code &amp; Bank Details
               </h3>
               <button type="button" onClick={() => setPayModalOpen(false)}>
                 <X className="w-4 h-4" />

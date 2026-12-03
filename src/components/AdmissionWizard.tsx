@@ -248,7 +248,7 @@ export function AdmissionWizard({
       return false;
     }
     if (currentStep === 1 && !franchiseId) {
-      setError("Please select a Study Center / Authorized Franchise before proceeding.");
+      setError("Please select a Study Centre / Authorized Franchise before proceeding.");
       return false;
     }
     if (currentStep === 1 && adminOfflineMode) {
@@ -514,11 +514,11 @@ export function AdmissionWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="text-xs font-extrabold text-[#0B3D62] uppercase tracking-wide flex items-center gap-1.5">
                     <Building2 className="w-4 h-4 text-[#F07228]" />
-                    Select Study Center / Authorized Franchise *
+                    Select Study Centre / Authorized Franchise *
                   </label>
                   <span className="px-2 py-0.5 rounded-full bg-white border border-[#0B3D62]/20 text-[11px] font-bold text-[#0B3D62]">
                     {franchises.length > 0
-                      ? `${franchises.length} Franchise Center${franchises.length > 1 ? "s" : ""} Available`
+                      ? `${franchises.length} Franchise Centre${franchises.length > 1 ? "s" : ""} Available`
                       : "Head Office"}
                   </span>
                 </div>
@@ -536,7 +536,7 @@ export function AdmissionWizard({
                   }`}
                 >
                   <option value="">
-                    -- Please Select Study Center / Authorized Franchise (Required) --
+                    -- Please Select Study Centre / Authorized Franchise (Required) --
                   </option>
                   {franchises.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -550,18 +550,18 @@ export function AdmissionWizard({
                   {!franchiseId ? (
                     <span className="font-semibold text-amber-800">
                       {franchises.length > 0
-                        ? "Please select your Study Center from the list above to continue."
-                        : "No active Study Centers are currently available. Please contact Empire Skills India."}
+                        ? "Please select your Study Centre from the list above to continue."
+                        : "No active Study Centres are currently available. Please contact Empire Skills India."}
                     </span>
                   ) : (
                     <>
-                      <span className="font-bold text-[#0B3D62]">Selected Center:</span>{" "}
+                      <span className="font-bold text-[#0B3D62]">Selected Centre:</span>{" "}
                       {(() => {
                         const sel = franchises.find((x) => x.id === franchiseId);
                         if (!sel) return "";
                         return `${sel.centerName} (${sel.centerCode})${sel.address ? ` — ${sel.address}` : ""}${sel.city ? `, ${sel.city}` : ""}`;
                       })()}{" "}
-                      — Your application will go directly to this Study Center&apos;s dashboard for verification &amp; forwarding to Main Institute.
+                      — Your application will go directly to this Study Centre&apos;s dashboard for verification &amp; forwarding to Main Institute.
                     </>
                   )}
                 </p>
@@ -1164,13 +1164,13 @@ export function AdmissionWizard({
                 </strong>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Study Center / Franchise</span>
+                <span className="text-xs text-slate-500 block">Study Centre / Franchise</span>
                 <strong className="text-[#D65B14]">
                   {(() => {
                     const f = franchises.find((x) => x.id === franchiseId);
                     return f
                       ? `[${f.centerCode}] ${f.centerName}${f.city ? ` (${f.city})` : ""}`
-                      : "Selected Study Center";
+                      : "Selected Study Centre";
                   })()}
                 </strong>
               </div>
@@ -1214,7 +1214,7 @@ export function AdmissionWizard({
               </div>
             </div>
 
-            {/* Step 5: Center Registration Fee Payment (₹500) & Mandatory Screenshot Upload */}
+            {/* Step 5: Centre Registration Fee Payment (₹500) & Mandatory Screenshot Upload */}
             <div className="bg-[#EFF6FF] border-2 border-[#0B3D62]/30 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0B3D62]/15 pb-3">
                 <div>
@@ -1226,7 +1226,7 @@ export function AdmissionWizard({
                     <strong className="text-[#D65B14]">
                       {selectedFranchise
                         ? `${selectedFranchise.centerName} (${selectedFranchise.centerCode})`
-                        : "your selected Study Center"}
+                        : "your selected Study Centre"}
                     </strong>{" "}
                     and upload the payment screenshot below to submit your application.
                   </p>
@@ -1237,10 +1237,10 @@ export function AdmissionWizard({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                {/* Left: Selected Center's Payment QR Code & Bank Details */}
+                {/* Left: Selected Centre's Payment QR Code & Bank Details */}
                 <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
                   <p className="text-xs font-extrabold uppercase tracking-wide text-[#0B3D62]">
-                    Center Payment QR &amp; Bank Account Details
+                    Centre Payment QR &amp; Bank Account Details
                   </p>
 
                   {selectedFranchise?.paymentQrUrl ? (
@@ -1248,7 +1248,7 @@ export function AdmissionWizard({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={selectedFranchise.paymentQrUrl}
-                        alt="Center Payment QR Code"
+                        alt="Centre Payment QR Code"
                         className="w-48 h-48 object-contain rounded bg-white p-1 border border-slate-200"
                       />
                       <span className="text-[11px] font-bold text-[#0B3D62] mt-2">
@@ -1297,7 +1297,7 @@ export function AdmissionWizard({
                       !selectedFranchise?.accountNumber && (
                         <div className="p-3 rounded bg-amber-50 border border-amber-200 text-amber-900 text-xs">
                           Please contact{" "}
-                          <strong>{selectedFranchise?.centerName || "your Study Center"}</strong>{" "}
+                          <strong>{selectedFranchise?.centerName || "your Study Centre"}</strong>{" "}
                           for payment QR / bank details, pay ₹{regFeeAmount} Registration Fee, and
                           upload the payment screenshot here.
                         </div>

@@ -18,7 +18,7 @@ function normalize_dob_iso(string $raw): string {
     return $raw;
 }
 
-// POST: Submit Online Fee Receipt (for any enrolled student's own Study Center)
+// POST: Submit Online Fee Receipt (for any enrolled student's own Study Centre)
 if ($method === 'POST') {
     $body = get_json_body();
     $enrollmentNumber = strtoupper(trim((string)($body['enrollmentNumber'] ?? '')));
@@ -47,7 +47,7 @@ if ($method === 'POST') {
     }
 
     if (empty($row['franchise_id'])) {
-        json_response(['error' => 'No Study Center linked to this student record.'], 400);
+        json_response(['error' => 'No Study Centre linked to this student record.'], 400);
     }
 
     $id = generate_cuid();
@@ -120,7 +120,7 @@ $cStmt = $pdo->prepare(
 $cStmt->execute([$row['id'], $enrollmentNumber]);
 $certs = $cStmt->fetchAll();
 
-// Fetch student's own Study Center Payment QR & Bank Details + Online Fee Submissions
+// Fetch student's own Study Centre Payment QR & Bank Details + Online Fee Submissions
 $isMainCenterStudent = false;
 $centerPayment = null;
 $feeSubmissions = [];

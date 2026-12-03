@@ -203,7 +203,7 @@ export function AdminFranchisesClient({
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this franchise center permanently?")) return;
+    if (!confirm("Delete this franchise centre permanently?")) return;
     const res = await apiFetch(`/franchises.php?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
@@ -226,10 +226,10 @@ export function AdminFranchisesClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-[#0B3D62]">
-            Franchise / Authorized Study Centers
+            Franchise / Authorized Study Centres
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Create franchise study centers with dedicated login credentials. Active centers
+            Create franchise study centres with dedicated login credentials. Active centres
             automatically appear in the Online Admission Form for students to select.
           </p>
         </div>
@@ -257,8 +257,8 @@ export function AdminFranchisesClient({
         <table className="w-full text-xs text-left">
           <thead className="bg-[#0B3D62] text-white uppercase">
             <tr>
-              <th className="py-3 px-4">Center Code &amp; Name</th>
-              <th className="py-3 px-3">Center Head &amp; Login</th>
+              <th className="py-3 px-4">Centre Code &amp; Name</th>
+              <th className="py-3 px-3">Centre Head &amp; Login</th>
               <th className="py-3 px-3">Location</th>
               <th className="py-3 px-3 text-center">Applications</th>
               <th className="py-3 px-3">Status</th>
@@ -270,8 +270,8 @@ export function AdminFranchisesClient({
               <tr>
                 <td colSpan={6} className="py-10 text-center text-slate-500">
                   <Building2 className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                  No franchise centers added yet. Click &ldquo;Add New Franchise&rdquo; to
-                  authorize your first Study Center.
+                  No franchise centres added yet. Click &ldquo;Add New Franchise&rdquo; to
+                  authorize your first Study Centre.
                 </td>
               </tr>
             ) : (
@@ -282,7 +282,7 @@ export function AdminFranchisesClient({
                       <span className="font-mono font-bold text-[#D65B14]">{f.centerCode}</span>
                       {(f.isMainCenter || f.centerCode?.toUpperCase() === "ESI-CTR-001") && (
                         <span className="px-1.5 py-0.5 rounded bg-[#0B3D62] text-white text-[9px] font-extrabold uppercase tracking-wider">
-                          MAIN CENTER
+                          MAIN CENTRE
                         </span>
                       )}
                     </div>
@@ -350,7 +350,7 @@ export function AdminFranchisesClient({
                                 ? "border-amber-300 text-amber-700 hover:bg-amber-50"
                                 : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                               }`}
-                            title={f.status === "ACTIVE" ? "Suspend Center" : "Activate Center"}
+                            title={f.status === "ACTIVE" ? "Suspend Centre" : "Activate Centre"}
                           >
                             {f.status === "ACTIVE" ? (
                               <Ban className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export function AdminFranchisesClient({
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
               <h3 className="text-lg font-bold text-[#0B3D62]">
-                {form.id ? "Edit Franchise Center" : "Register New Franchise Study Center"}
+                {form.id ? "Edit Franchise Centre" : "Register New Franchise Study Centre"}
               </h3>
               <button
                 type="button"
@@ -410,20 +410,20 @@ export function AdminFranchisesClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">
-                    Franchise / Study Center Name *
+                    Franchise / Study Centre Name *
                   </label>
                   <input
                     required
                     type="text"
                     value={form.centerName}
                     onChange={(e) => setForm({ ...form, centerName: e.target.value })}
-                    placeholder="e.g., Empire Skills Mandi Study Center"
+                    placeholder="e.g., Empire Skills Mandi Study Centre"
                     className="w-full px-3 py-2 border border-slate-300 rounded"
                   />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Center Head / Owner Name *
+                    Centre Head / Owner Name *
                   </label>
                   <input
                     required
@@ -496,7 +496,7 @@ export function AdminFranchisesClient({
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">
-                    Full Center Address
+                    Full Centre Address
                   </label>
                   <input
                     type="text"
@@ -510,7 +510,7 @@ export function AdminFranchisesClient({
                 <div className="sm:col-span-2 pt-3 mt-1 border-t border-slate-200">
                   <p className="text-xs font-extrabold text-[#0B3D62] uppercase tracking-wide flex items-center gap-1.5 mb-2">
                     <QrCode className="w-4 h-4 text-[#F07228]" />
-                    Center Payment QR Code &amp; Bank Details (For ₹500 Registration Fee)
+                    Centre Payment QR Code &amp; Bank Details (For ₹500 Registration Fee)
                   </p>
                 </div>
 
@@ -594,7 +594,7 @@ export function AdminFranchisesClient({
                     type="text"
                     value={form.accountHolderName}
                     onChange={(e) => setForm({ ...form, accountHolderName: e.target.value })}
-                    placeholder="Account holder / Center name"
+                    placeholder="Account holder / Centre name"
                     className="w-full px-3 py-2 border border-slate-300 rounded"
                   />
                 </div>
@@ -641,7 +641,7 @@ export function AdminFranchisesClient({
                     ? "Saving..."
                     : form.id
                       ? "Update Franchise"
-                      : "Create Franchise Center"}
+                      : "Create Franchise Centre"}
                 </button>
               </div>
             </form>

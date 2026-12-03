@@ -303,7 +303,7 @@ function send_franchise_royalty_receipt(PDO $pdo, array $appRow, array $txn): vo
             . '<div style="font-size:28px;font-weight:800;color:#0B3D62;margin-top:2px;">' . fmt_inr_mail($amount) . '</div>'
             . '</div>'
             . '<table style="width:100%;border-collapse:collapse;font-size:13px;">'
-            . '<tr><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;color:#64748B;">Study Center</td><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;font-weight:700;text-align:right;">[' . $centerCode . '] ' . $centerName . '</td></tr>'
+            . '<tr><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;color:#64748B;">Study Centre</td><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;font-weight:700;text-align:right;">[' . $centerCode . '] ' . $centerName . '</td></tr>'
             . '<tr><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;color:#64748B;">Student Name</td><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;font-weight:700;text-align:right;">' . $studentName . '</td></tr>'
             . '<tr><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;color:#64748B;">Enrollment / Ref No.</td><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;font-weight:700;font-family:monospace;text-align:right;color:#0B3D62;">' . $enrollment . '</td></tr>'
             . '<tr><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;color:#64748B;">Course</td><td style="padding:8px 10px;border-bottom:1px solid #E2E8F0;font-weight:700;text-align:right;">' . $courseName . '</td></tr>'

@@ -46,7 +46,7 @@ const ADMIN_NAV = [
   { label: "Dashboard Overview", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Admissions & Students", href: "/admin/admissions", icon: Users },
   { label: "Franchise Admissions", href: "/admin/franchise-admissions", icon: Inbox },
-  { label: "Franchise Centers", href: "/admin/franchises", icon: Building2 },
+  { label: "Franchise Centres", href: "/admin/franchises", icon: Building2 },
   { label: "Franchise Ledger", href: "/admin/franchise-ledger", icon: Wallet },
   { label: "Payment Requests", href: "/admin/payment-requests", icon: Receipt },
   { label: "Fee Management", href: "/admin/fees", icon: IndianRupee },
@@ -161,18 +161,18 @@ function AdminShellInner({ adminName, adminEmail, children }: AdminShellProps) {
           </button>
         </div>
 
-        {/* Center-Wise Filter Switcher in Left Sidebar */}
+        {/* Centre-Wise Filter Switcher in Left Sidebar */}
         <div className="px-3 pt-3 pb-2 border-b border-white/15 bg-[#072A44]/60">
           <label className="block text-[10px] font-bold uppercase tracking-wider text-[#FFB380] mb-1.5 flex items-center gap-1">
             <Building2 className="w-3 h-3" />
-            Filter By Study Center
+            Filter By Study Centre
           </label>
           <select
             value={selectedCenterId}
             onChange={(e) => setSelectedCenterId(e.target.value)}
             className="w-full px-2.5 py-1.5 rounded bg-[#0B3D62] border border-white/25 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#F07228]"
           >
-            <option value="ALL">All Study Centers ({centers.length})</option>
+            <option value="ALL">All Study Centres ({centers.length})</option>
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
                 [{c.centerCode}] {c.centerName}
@@ -314,7 +314,7 @@ function AdminShellInner({ adminName, adminEmail, children }: AdminShellProps) {
                 <button
                   type="button"
                   onClick={() => setSelectedCenterId("ALL")}
-                  title="Show All Centers"
+                  title="Show All Centres"
                   className="ml-1 text-amber-700 hover:text-red-700"
                 >
                   <X className="w-3.5 h-3.5" />

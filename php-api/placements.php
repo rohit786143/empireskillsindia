@@ -55,7 +55,7 @@ function seed_default_placements_if_empty(PDO $pdo): void {
             ['pl_01', 'Rohit Thakur', 'Diploma in Computer Application (DCA)', 'Data Entry & MIS Executive', 'Tech Mahindra BPS', 'Chandigarh', '₹2.8 LPA', '/reviews/student-01.jpg', 1],
             ['pl_02', 'Priya Sharma', 'Diploma in Financial Accounting (TallyPrime)', 'Junior Accounts Executive', 'Bajaj Finserv', 'Mohali', '₹3.2 LPA', '/reviews/student-02.jpg', 2],
             ['pl_03', 'Vikram Verma', 'Advanced Diploma in Computer Application (ADCA)', 'IT Support Specialist', 'Wipro Digital Operations', 'Noida', '₹3.6 LPA', '/reviews/student-03.jpg', 3],
-            ['pl_04', 'Anjali Katoch', 'Diploma in Hair & Skin Care', 'Senior Beauty & Skin Therapist', 'VLCC Wellness Center', 'Shimla', '₹2.6 LPA', '/reviews/student-04.jpg', 4],
+            ['pl_04', 'Anjali Katoch', 'Diploma in Hair & Skin Care', 'Senior Beauty & Skin Therapist', 'VLCC Wellness Centre', 'Shimla', '₹2.6 LPA', '/reviews/student-04.jpg', 4],
             ['pl_05', 'Saurabh Chauhan', 'Diploma in Stenography', 'Office Assistant & Stenographer', 'HP State Co-op Bank (Outsourced)', 'Mandi', '₹3.0 LPA', '/reviews/student-05.jpg', 5],
             ['pl_06', 'Neha Kumari', 'Diploma in Fashion Designing', 'Assistant Apparel Designer', 'Vardhman Textiles Ltd.', 'Baddi', '₹3.1 LPA', '/reviews/student-06.jpg', 6],
             ['pl_07', 'Aakash Rana', "'O' Level (NIELIT)", 'Junior Software Associate', 'Infosys BPM', 'Chandigarh', '₹3.8 LPA', '/placements/placed-07.jpg', 7],

@@ -83,7 +83,7 @@ if ($action === 'payment-settings' && $method === 'GET') {
     $stmt = $pdo->prepare('SELECT * FROM franchises WHERE id = ? LIMIT 1');
     $stmt->execute([$fr['franchiseId']]);
     $row = $stmt->fetch();
-    if (!$row) json_response(['error' => 'Center not found.'], 404);
+    if (!$row) json_response(['error' => 'Centre not found.'], 404);
     json_response(['franchise' => map_franchise($row)]);
 }
 

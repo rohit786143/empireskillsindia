@@ -83,7 +83,7 @@ export default function HomePage() {
       value: `${(12400 + certCount).toLocaleString("en-IN")}+`,
       icon: Award,
     },
-    { label: "Study Centers", value: "65+", icon: Building2 },
+    { label: "Study Centres", value: "65+", icon: Building2 },
   ];
 
   return (
