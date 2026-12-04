@@ -123,7 +123,36 @@ function getSubjectsForCert(cert: CertificateData): CertificateSubjectRow[] {
 function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
   // Subtle repeating EMPIRE micro-pattern background using inline SVG data URI
   const patternSvg = encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="22"><text x="4" y="15" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#7A542E" fill-opacity="0.065">EMPIRE</text></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="22"><text x="4" y="15" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#7A542E" fill-opacity="0.06">EMPIRE</text></svg>`
+  );
+  // Crisp vector repeating brown floral-chain ornamental border (matches official sample at infinite DPI)
+  const borderH = encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14"><line x1="0" y1="1.5" x2="24" y2="1.5" stroke="#8A5A2B" stroke-width="0.9"/><line x1="0" y1="12.5" x2="24" y2="12.5" stroke="#8A5A2B" stroke-width="0.9"/><circle cx="12" cy="7" r="3.2" fill="none" stroke="#8A5A2B" stroke-width="1.1"/><circle cx="12" cy="7" r="1.2" fill="#8A5A2B"/><path d="M2,7 Q5,3.5 8,7 Q5,10.5 2,7 Z M16,7 Q19,3.5 22,7 Q19,10.5 16,7 Z" fill="none" stroke="#8A5A2B" stroke-width="0.9"/><circle cx="0" cy="7" r="1" fill="#8A5A2B"/><circle cx="24" cy="7" r="1" fill="#8A5A2B"/></svg>`
+  );
+  const borderV = encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="24" viewBox="0 0 14 24"><line x1="1.5" y1="0" x2="1.5" y2="24" stroke="#8A5A2B" stroke-width="0.9"/><line x1="12.5" y1="0" x2="12.5" y2="24" stroke="#8A5A2B" stroke-width="0.9"/><circle cx="7" cy="12" r="3.2" fill="none" stroke="#8A5A2B" stroke-width="1.1"/><circle cx="7" cy="12" r="1.2" fill="#8A5A2B"/><path d="M7,2 Q3.5,5 7,8 Q10.5,5 7,2 Z M7,16 Q3.5,19 7,22 Q10.5,19 7,16 Z" fill="none" stroke="#8A5A2B" stroke-width="0.9"/><circle cx="7" cy="0" r="1" fill="#8A5A2B"/><circle cx="7" cy="24" r="1" fill="#8A5A2B"/></svg>`
+  );
+  const CornerFlourish = ({ className }: { className: string }) => (
+    <svg
+      viewBox="0 0 36 36"
+      className={`absolute w-[32px] h-[32px] pointer-events-none z-20 ${className}`}
+      fill="none"
+    >
+      <rect x="2" y="2" width="32" height="32" rx="4" fill="#FFFFFF" />
+      <path
+        d="M18 4 C20 10 26 10 32 18 C26 26 20 26 18 32 C16 26 10 26 4 18 C10 10 16 10 18 4 Z"
+        stroke="#7B522D"
+        strokeWidth="1.6"
+        fill="#A47141"
+        fillOpacity="0.22"
+      />
+      <circle cx="18" cy="18" r="5" fill="#7B522D" />
+      <circle cx="18" cy="18" r="2.2" fill="#FFFDF8" />
+      <circle cx="8" cy="8" r="2.2" fill="#8A5A2B" />
+      <circle cx="28" cy="8" r="2.2" fill="#8A5A2B" />
+      <circle cx="8" cy="28" r="2.2" fill="#8A5A2B" />
+      <circle cx="28" cy="28" r="2.2" fill="#8A5A2B" />
+    </svg>
   );
 
   return (
@@ -138,36 +167,32 @@ function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
         printColorAdjust: "exact",
       }}
     >
-      {/* Ornamental Outer Border (Warm Vintage Brown matching official Empire Diploma & Marksheet) */}
+      {/* Load Gothic Old English Font for Official Institute Title */}
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap');`}</style>
+
+      {/* Top, Bottom, Left, Right Crisp Vector Floral-Chain Ornamental Borders */}
       <div
-        className="absolute inset-[18px] pointer-events-none"
-        style={{
-          border: "4px double #7B522D",
-          boxShadow: "inset 0 0 0 2px #FFFDF8, inset 0 0 0 5px #9A6B3F",
-        }}
+        className="absolute top-[16px] left-[44px] right-[44px] h-[14px] pointer-events-none z-10"
+        style={{ backgroundImage: `url("data:image/svg+xml,${borderH}")`, backgroundRepeat: "repeat-x" }}
       />
-      {/* Decorative dotted inner frame */}
       <div
-        className="absolute inset-[27px] pointer-events-none"
-        style={{
-          border: "1.5px dashed #8B5E34",
-        }}
+        className="absolute bottom-[16px] left-[44px] right-[44px] h-[14px] pointer-events-none z-10"
+        style={{ backgroundImage: `url("data:image/svg+xml,${borderH}")`, backgroundRepeat: "repeat-x" }}
       />
-      {/* Corner Ornate Medallions */}
-      {[
-        "top-[14px] left-[14px]",
-        "top-[14px] right-[14px]",
-        "bottom-[14px] left-[14px]",
-        "bottom-[14px] right-[14px]",
-      ].map((pos, idx) => (
-        <div
-          key={idx}
-          className={`absolute ${pos} w-7 h-7 bg-[#7B522D] text-[#FFFDF8] flex items-center justify-center text-sm font-bold pointer-events-none z-20`}
-          style={{ borderRadius: "2px", border: "1.5px solid #D9B382" }}
-        >
-          ✦
-        </div>
-      ))}
+      <div
+        className="absolute left-[16px] top-[44px] bottom-[44px] w-[14px] pointer-events-none z-10"
+        style={{ backgroundImage: `url("data:image/svg+xml,${borderV}")`, backgroundRepeat: "repeat-y" }}
+      />
+      <div
+        className="absolute right-[16px] top-[44px] bottom-[44px] w-[14px] pointer-events-none z-10"
+        style={{ backgroundImage: `url("data:image/svg+xml,${borderV}")`, backgroundRepeat: "repeat-y" }}
+      />
+
+      {/* 4 Ornate Floral Corner Motifs */}
+      <CornerFlourish className="top-[11px] left-[11px]" />
+      <CornerFlourish className="top-[11px] right-[11px]" />
+      <CornerFlourish className="bottom-[11px] left-[11px]" />
+      <CornerFlourish className="bottom-[11px] right-[11px]" />
 
       {/* Inner Content Canvas with faint repeating EMPIRE pattern */}
       <div
@@ -177,17 +202,15 @@ function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
           backgroundRepeat: "repeat",
         }}
       >
-        {/* Centre Translucent Watermark */}
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.075] z-0">
-          <div
-            className="text-[82px] font-black tracking-[0.16em] text-[#0B3D62] leading-none"
-            style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-          >
-            EMPIRE
-          </div>
-          <div className="text-[28px] font-bold tracking-[0.42em] text-[#0B3D62] mt-2">
-            SKILLS INDIA
-          </div>
+        {/* Official Empire Skills India Center Logo Watermark */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/empire-logo.png"
+            alt=""
+            aria-hidden="true"
+            className="w-[460px] h-auto object-contain opacity-[0.095] select-none"
+          />
         </div>
 
         <div className="relative z-10 flex flex-col justify-between h-full">
@@ -221,8 +244,8 @@ function OfficialHeaderBlock({
           एम्पायर कौशल प्रौद्योगिकी संस्थान
         </div>
         <div
-          className="text-[27px] font-bold text-[#16365C] mt-0.5 tracking-wide"
-          style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+          className="text-[31px] font-normal text-[#16365C] mt-0.5 tracking-wide leading-tight"
+          style={{ fontFamily: "'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif" }}
         >
           Empire Institute of Skills Technology
         </div>
@@ -337,13 +360,13 @@ function OfficialFooterBlock({
         </div>
       </div>
 
-      {/* Official Accreditation Logos Strip (MSME, Digital India, Skill India, IAF, EGAC) */}
+      {/* Official 4 Accreditation Logos Strip (Digital India, Skill India, IAF, EGAC — NO MSME) */}
       <div className="flex justify-center pt-0.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/cert-accreditation-strip.png"
-          alt="MSME, Digital India, Skill India, IAF, EGAC Accreditations"
-          className="h-[46px] w-auto object-contain"
+          src="/cert-accreditation-4logos.png"
+          alt="Digital India, Skill India, IAF, EGAC Accreditations"
+          className="h-[50px] w-auto object-contain mix-blend-multiply"
         />
       </div>
 
