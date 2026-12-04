@@ -44,6 +44,26 @@ export interface CertificateData {
   status?: string;
 }
 
+export const DCA_DEFAULT_SUBJECTS: CertificateSubjectRow[] = [
+  { subject: "Information Technology Tools and Network Basics", maxMarks: 100, minMarks: 40, marksSecured: 0 },
+  { subject: "Web Designing & Publishing", maxMarks: 100, minMarks: 40, marksSecured: 0 },
+  { subject: "Programming and Problem Solving through Python", maxMarks: 100, minMarks: 40, marksSecured: 0 },
+  { subject: "Internet of Things and Its Application", maxMarks: 100, minMarks: 40, marksSecured: 0 },
+  { subject: "Practical", maxMarks: 200, minMarks: 120, marksSecured: 0 },
+  { subject: "Project", maxMarks: 200, minMarks: 120, marksSecured: 0 },
+];
+
+export const DCA_DIPLOMA_SUBJECTS_TEXT =
+  "Information Technology Tools and Network Basics, Microsoft Office Suite (Word, Excel, PowerPoint), LibreOffice (Writer, Calc, Impress), Web Designing & Publishing (HTML5 and CSS3 for Web Designing, JavaScript, AngularJS and Photo Editor), Programming and Problem Solving through Python (Algorithm and Flowcharts to solve Problems, Operators, Expressions and Python Statements), Internet of Things and its Application (Protocol and Communication Model, Sensor, Actuator and Microcontrollers), Practical, Project";
+
+export function isDcaCourse(courseName?: string | null, courseCode?: string | null): boolean {
+  const code = (courseCode || "").trim().toUpperCase();
+  const name = (courseName || "").trim().toLowerCase();
+  if (code === "ESI-DCA-101" || code.includes("-DCA-")) return true;
+  if (name.includes("adca") || name.includes("advanced diploma")) return false;
+  return name.includes("diploma in computer application") || /\bdca\b/i.test(name);
+}
+
 export const HAIR_SKIN_DEFAULT_SUBJECTS: CertificateSubjectRow[] = [
   { subject: "Introduction to Hair Anatomy", maxMarks: 100, minMarks: 40, marksSecured: 75 },
   { subject: "Hair Types and Textures", maxMarks: 100, minMarks: 40, marksSecured: 78 },
@@ -68,6 +88,9 @@ function formatDDMMYYYY(dateStr?: string | null): string {
 function getSubjectsForCert(cert: CertificateData): CertificateSubjectRow[] {
   if (Array.isArray(cert.subjects) && cert.subjects.length > 0) {
     return cert.subjects;
+  }
+  if (isDcaCourse(cert.courseName, cert.courseCode)) {
+    return DCA_DEFAULT_SUBJECTS;
   }
   const cLower = (cert.courseName || "").toLowerCase();
   if (cLower.includes("hair") && cLower.includes("skin")) {
@@ -111,6 +134,8 @@ function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
         minWidth: "794px",
         height: "1122px",
         fontFamily: "Arial, Helvetica, sans-serif",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
       }}
     >
       {/* Ornamental Outer Border (Warm Vintage Brown matching official Empire Diploma & Marksheet) */}
@@ -400,8 +425,10 @@ export function PrintableCertificate({
     certificate.franchiseName ||
     "Empire Institute of Skills Technology, Mandi";
 
-  const sessionLabel = certificate.session || "July, 2025 To June, 2026";
-  const subjectsInline = subjects.map((s) => s.subject).join(", ");
+  const sessionLabel = certificate.session || "July 2025 To June 2026";
+  const subjectsInline = isDcaCourse(certificate.courseName, certificate.courseCode)
+    ? DCA_DIPLOMA_SUBJECTS_TEXT
+    : subjects.map((s) => s.subject).join(", ");
 
   function handlePrint(mode: "both" | "diploma" | "marksheet") {
     setViewDoc(mode);
@@ -871,22 +898,25 @@ export function PrintableCertificate({
                     </tr>
                   </thead>
                   <tbody>
-                    {subjects.map((row, idx) => (
-                      <tr key={idx}>
-                        <td className="border-x border-[#333] py-1 px-3 font-medium text-[#111]">
-                          {row.subject}
-                        </td>
-                        <td className="border-x border-[#333] py-1 px-2 text-center font-semibold">
-                          {row.maxMarks}
-                        </td>
-                        <td className="border-x border-[#333] py-1 px-2 text-center font-semibold">
-                          {row.minMarks}
-                        </td>
-                        <td className="border-x border-[#333] py-1 px-2 text-center font-bold text-[#111]">
-                          {row.marksSecured}
-                        </td>
-                      </tr>
-                    ))}
+                    {subjects.map((row, idx) => {
+                      const rowPad = subjects.length <= 6 ? "py-2" : "py-1";
+                      return (
+                        <tr key={idx}>
+                          <td className={`border-x border-[#333] ${rowPad} px-3 font-medium text-[#111]`}>
+                            {row.subject}
+                          </td>
+                          <td className={`border-x border-[#333] ${rowPad} px-2 text-center font-semibold`}>
+                            {row.maxMarks}
+                          </td>
+                          <td className={`border-x border-[#333] ${rowPad} px-2 text-center font-semibold`}>
+                            {row.minMarks}
+                          </td>
+                          <td className={`border-x border-[#333] ${rowPad} px-2 text-center font-bold text-[#111]`}>
+                            {row.marksSecured}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     <tr className="border-t border-[#333] font-extrabold bg-[#F8FAFC]/70">
                       <td className="border border-[#333] py-1.5 px-3">योग / TOTAL</td>
                       <td className="border border-[#333] py-1.5 px-2 text-center">{totalMax}</td>

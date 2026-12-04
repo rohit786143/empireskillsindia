@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import {
   PrintableCertificate,
+  DCA_DEFAULT_SUBJECTS,
   HAIR_SKIN_DEFAULT_SUBJECTS,
+  isDcaCourse,
   type CertificateData,
   type CertificateSubjectRow,
 } from "./PrintableCertificate";
@@ -103,6 +105,9 @@ function getDefaultSubjectsForCourse(
     }));
   }
   const lower = (courseName || "").toLowerCase();
+  if (isDcaCourse(courseName, courseObj?.code)) {
+    return DCA_DEFAULT_SUBJECTS.map((s) => ({ ...s }));
+  }
   if (lower.includes("hair") && lower.includes("skin")) {
     return HAIR_SKIN_DEFAULT_SUBJECTS.map((s) => ({ ...s }));
   }
