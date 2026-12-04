@@ -32,8 +32,8 @@ function sanitize_course_marksheet_subjects($raw): ?string {
 if ($method === 'GET') {
     ensure_official_courses_if_empty($pdo);
 
-    // One-time auto-seed of official 6 DCA marksheet subjects (Total 800, Min 400) if not yet set
-    $dcaSeedMarker = __DIR__ . '/.dca_subjects_seed_v1.done';
+    // One-time auto-seed of official 6 DCA marksheet subjects (Total 800, Min 400) if empty or legacy placeholder
+    $dcaSeedMarker = __DIR__ . '/.dca_subjects_seed_v2.done';
     if (!file_exists($dcaSeedMarker)) {
         try {
             try {
@@ -50,7 +50,7 @@ if ($method === 'GET') {
             $updDca = $pdo->prepare(
                 "UPDATE courses SET marksheet_subjects_json = ?
                  WHERE (id = 'esi_dca_1y' OR UPPER(code) = 'ESI-DCA-101')
-                   AND (marksheet_subjects_json IS NULL OR TRIM(marksheet_subjects_json) = '' OR TRIM(marksheet_subjects_json) = '[]')"
+                   AND (marksheet_subjects_json IS NULL OR TRIM(marksheet_subjects_json) = '' OR TRIM(marksheet_subjects_json) = '[]' OR marksheet_subjects_json LIKE '%Theory Examination%')"
             );
             $updDca->execute([$dcaSubjects]);
             @file_put_contents($dcaSeedMarker, date('c'));

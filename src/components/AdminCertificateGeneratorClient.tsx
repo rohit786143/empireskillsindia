@@ -81,31 +81,43 @@ function getDefaultSubjectsForCourse(
   savedResultJson?: string | null,
   courseObj?: CourseOption
 ): CertificateSubjectRow[] {
+  const isDca = isDcaCourse(courseName, courseObj?.code);
   if (savedResultJson) {
     try {
       const parsed = JSON.parse(savedResultJson);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((r: Record<string, unknown>) => ({
+        const mapped = parsed.map((r: Record<string, unknown>) => ({
           subject: String(r.subject || ""),
           maxMarks: Number(r.maxMarks || 100),
           minMarks: Number(r.minMarks ?? Math.round(Number(r.maxMarks || 100) * 0.4)),
           marksSecured: Number(r.marksSecured ?? r.obtainedMarks ?? 0),
         }));
+        const allLegacyGeneric = mapped.every((m) =>
+          /—\s*(Theory Examination|Practical Assessment)$/i.test(m.subject.trim())
+        );
+        if (!(isDca && allLegacyGeneric)) {
+          return mapped;
+        }
       }
     } catch {
       // fallback below
     }
   }
   if (courseObj?.marksheetSubjects && courseObj.marksheetSubjects.length > 0) {
-    return courseObj.marksheetSubjects.map((s) => ({
-      subject: s.subject,
-      maxMarks: Number(s.maxMarks || 100),
-      minMarks: Number(s.minMarks ?? Math.round(Number(s.maxMarks || 100) * 0.4)),
-      marksSecured: 0,
-    }));
+    const allLegacyCourse = courseObj.marksheetSubjects.every((s) =>
+      /—\s*(Theory Examination|Practical Assessment)$/i.test((s.subject || "").trim())
+    );
+    if (!(isDca && allLegacyCourse)) {
+      return courseObj.marksheetSubjects.map((s) => ({
+        subject: s.subject,
+        maxMarks: Number(s.maxMarks || 100),
+        minMarks: Number(s.minMarks ?? Math.round(Number(s.maxMarks || 100) * 0.4)),
+        marksSecured: 0,
+      }));
+    }
   }
   const lower = (courseName || "").toLowerCase();
-  if (isDcaCourse(courseName, courseObj?.code)) {
+  if (isDca) {
     return DCA_DEFAULT_SUBJECTS.map((s) => ({ ...s }));
   }
   if (lower.includes("hair") && lower.includes("skin")) {

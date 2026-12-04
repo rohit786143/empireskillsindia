@@ -171,7 +171,7 @@ function OrnamentalSheetFrame({ children }: { children: React.ReactNode }) {
 
       {/* Inner Content Canvas with faint repeating EMPIRE pattern */}
       <div
-        className="relative z-10 h-full flex flex-col justify-between px-[54px] py-[42px]"
+        className="relative z-10 h-full flex flex-col justify-between px-[48px] py-[34px]"
         style={{
           backgroundImage: `url("data:image/svg+xml,${patternSvg}")`,
           backgroundRepeat: "repeat",
@@ -282,73 +282,78 @@ function OfficialFooterBlock({
   controllerSignUrl?: string;
 }) {
   return (
-    <div className="space-y-2.5">
-      {/* Date of Issue + Centre QR Code */}
-      <div className="relative flex items-end justify-between pt-1">
-        <div className="text-[12.5px] font-semibold text-[#1E1E1E]">
-          Date of Issue : <span className="font-bold">{formatDDMMYYYY(issueDate)}</span>
+    <div className="space-y-1.5 pt-1">
+      {/* Unified Compact Band: Left (Date of Issue + Controller Sign) | Center (QR Code) | Right (Stamp + Director Sign) */}
+      <div className="grid grid-cols-12 items-end gap-2 px-1 text-[12px] font-semibold text-[#1E1E1E]">
+        {/* Left: Date of Issue on top, Controller Sign below */}
+        <div className="col-span-5 flex flex-col justify-between h-full">
+          <div className="text-[12px] font-semibold text-[#1E1E1E] mb-2">
+            Date of Issue : <span className="font-bold">{formatDDMMYYYY(issueDate)}</span>
+          </div>
+          <div className="flex flex-col items-start">
+            {controllerSignUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={controllerSignUrl}
+                alt="Controller of Examination Signature"
+                className="h-[34px] w-auto object-contain mix-blend-multiply mb-0.5"
+              />
+            ) : (
+              <div className="h-4" />
+            )}
+            <p className="leading-tight">Controller of Examination</p>
+          </div>
         </div>
 
-        <div data-esi-cert-qr="1" className="mx-auto p-1 bg-white border border-slate-300">
-          <QRCodeSVG value={verifyUrl} size={74} level="M" />
+        {/* Center: Verification QR Code */}
+        <div className="col-span-3 flex justify-center items-end pb-0.5">
+          <div data-esi-cert-qr="1" className="p-1 bg-white border border-slate-300">
+            <QRCodeSVG value={verifyUrl} size={68} level="M" />
+          </div>
         </div>
 
-        <div className="w-[155px]" />
-      </div>
-
-      {/* Signatures (Left: Controller of Examination; Right: Official Stamp -> Director Signature -> Director) */}
-      <div className="flex items-end justify-between pt-2 px-2 text-[12.5px] font-semibold text-[#1E1E1E]">
-        <div className="text-center flex flex-col items-center">
-          {controllerSignUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={controllerSignUrl}
-              alt="Controller of Examination Signature"
-              className="h-[40px] w-auto object-contain mix-blend-multiply mb-0.5"
-            />
-          ) : (
-            <div className="h-5" />
-          )}
-          <p>Controller of Examination</p>
-        </div>
-        <div className="text-center pr-6 flex flex-col items-center">
-          {directorStampUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={directorStampUrl}
-              alt="Official Institute Stamp"
-              className="h-[72px] w-auto object-contain mix-blend-multiply"
-            />
-          )}
-          {directorSignUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={directorSignUrl}
-              alt="Director Signature"
-              className="h-[42px] w-auto object-contain mix-blend-multiply -mt-1"
-            />
-          )}
-          {!directorStampUrl && !directorSignUrl && <div className="h-5" />}
-          <p className="mt-0.5">Director</p>
+        {/* Right: Official Stamp + Director Green Signature + Label */}
+        <div className="col-span-4 flex flex-col items-end pr-2">
+          <div className="flex flex-col items-center">
+            {directorStampUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={directorStampUrl}
+                alt="Official Institute Stamp"
+                className="h-[58px] w-auto object-contain mix-blend-multiply"
+              />
+            )}
+            {directorSignUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={directorSignUrl}
+                alt="Director Signature"
+                className="h-[34px] w-auto object-contain mix-blend-multiply -mt-2"
+              />
+            )}
+            {!directorStampUrl && !directorSignUrl && <div className="h-4" />}
+            <p className="leading-tight mt-0.5">Director</p>
+          </div>
         </div>
       </div>
 
       {/* Official Accreditation Logos Strip (MSME, Digital India, Skill India, IAF, EGAC) */}
-      <div className="flex justify-center pt-1">
+      <div className="flex justify-center pt-0.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/cert-accreditation-strip.png"
           alt="MSME, Digital India, Skill India, IAF, EGAC Accreditations"
-          className="h-[62px] w-auto object-contain"
+          className="h-[46px] w-auto object-contain"
         />
       </div>
 
-      {/* Corporate Office & Verification Notice */}
-      <div className="pt-1 text-[11px] text-[#222] leading-snug">
-        <p className="font-semibold">Corporate Office :</p>
-        <p>#110/13, Near Police Station Paddal Mandi,</p>
-        <p>District Mandi, Himachal Pradesh, India</p>
-        <p className="text-[10.5px] font-semibold text-[#B91C1C] mt-1">
+      {/* Corporate Office & Verification Notice (Compact 2 Lines matching Official Sample) */}
+      <div className="text-[10.5px] text-[#222] leading-snug">
+        <p>
+          <span className="font-semibold">Corporate Office :</span> #110/13, Near Police Station
+          Paddal Mandi, District Mandi, Himachal Pradesh, India
+        </p>
+        <p className="text-[10px] font-semibold text-[#B91C1C] mt-0.5">
           *This Certificate can be verified by online visiting www.empireskillsindia.com
         </p>
       </div>
@@ -899,7 +904,7 @@ export function PrintableCertificate({
                   </thead>
                   <tbody>
                     {subjects.map((row, idx) => {
-                      const rowPad = subjects.length <= 6 ? "py-2" : "py-1";
+                      const rowPad = subjects.length <= 6 ? "py-1.5" : "py-1";
                       return (
                         <tr key={idx}>
                           <td className={`border-x border-[#333] ${rowPad} px-3 font-medium text-[#111]`}>
