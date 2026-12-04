@@ -807,17 +807,15 @@ export function PrintableCertificate({
                 </p>
               </div>
 
-              {/* Bilingual Student Details (Compact 2-Column) */}
+              {/* Bilingual Student Details (Exact Left-Aligned 4-Row Grid) */}
               <div className="space-y-1.5 mt-2 text-[12px] text-[#1A1A1A]">
-                <div className="grid grid-cols-12 items-start">
-                  <div className="col-span-7 grid grid-cols-12 items-center">
-                    <div className="col-span-6 leading-tight">
-                      <p className="text-[10.5px] font-semibold">प्रमाणित किया जाता है कि श्री/सुश्री</p>
-                      <p className="font-bold">CERTIFIED THAT SHRI/SUSHRI</p>
-                    </div>
-                    <div className="col-span-6 font-extrabold text-[13.5px] text-[#111]">
-                      {certificate.studentName}
-                    </div>
+                <div className="grid grid-cols-12 items-center">
+                  <div className="col-span-4 leading-tight pr-2">
+                    <p className="text-[10.5px] font-semibold">प्रमाणित किया जाता है कि श्री/सुश्री</p>
+                    <p className="font-bold">CERTIFIED THAT SHRI/SUSHRI</p>
+                  </div>
+                  <div className="col-span-3 font-extrabold text-[13.5px] text-[#111] leading-tight pr-2">
+                    {certificate.studentName}
                   </div>
                   <div className="col-span-5 flex items-baseline justify-between leading-tight pl-2">
                     <div>
@@ -830,15 +828,13 @@ export function PrintableCertificate({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-12 items-start">
-                  <div className="col-span-7 grid grid-cols-12 items-center">
-                    <div className="col-span-6 leading-tight">
-                      <p className="text-[10.5px] font-semibold">पिता का नाम</p>
-                      <p className="font-bold">FATHER&apos;S NAME</p>
-                    </div>
-                    <div className="col-span-6 font-bold text-[13px] text-[#111]">
-                      {certificate.fatherName}
-                    </div>
+                <div className="grid grid-cols-12 items-center">
+                  <div className="col-span-4 leading-tight pr-2">
+                    <p className="text-[10.5px] font-semibold">पिता का नाम</p>
+                    <p className="font-bold">FATHER&apos;S NAME</p>
+                  </div>
+                  <div className="col-span-3 font-bold text-[13px] text-[#111] leading-tight pr-2">
+                    {certificate.fatherName}
                   </div>
                   <div className="col-span-5 flex items-baseline justify-between leading-tight pl-2">
                     <div>
@@ -852,7 +848,7 @@ export function PrintableCertificate({
                 </div>
 
                 <div className="grid grid-cols-12 items-center">
-                  <div className="col-span-4 leading-tight">
+                  <div className="col-span-4 leading-tight pr-2">
                     <p className="text-[10.5px] font-semibold">पूरा कर लिया है</p>
                     <p className="font-bold">HAVE COMPLETED</p>
                   </div>
@@ -862,7 +858,7 @@ export function PrintableCertificate({
                 </div>
 
                 <div className="grid grid-cols-12 items-center">
-                  <div className="col-span-4 leading-tight">
+                  <div className="col-span-4 leading-tight pr-2">
                     <p className="text-[10.5px] font-semibold">अध्ययन केन्द्र</p>
                     <p className="font-bold">AT STUDY CENTRE</p>
                   </div>
